@@ -9,59 +9,60 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link href="https://api.fontshare.com/v2/css?f[]=kola@400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
     
     :root{
-      --bg:#0A0E1A;
-      --bg-elevated:#0F1420;
-      --card:#141B2D;
-      --card-hover:#1A2338;
-      --surface:#0D1219;
-      --muted:#7B8BA3;
-      --text:#E4E8F0;
+      --bg:#111111;
+      --bg-elevated:#1A1A1A;
+      --card:#1A1A1A;
+      --card-hover:#242424;
+      --surface:#141414;
+      --muted:#A39E93;
+      --text:#FDF3E3;
       --text-bright:#FFFFFF;
-      --line:#1E2A42;
-      --line-bright:#2A3A5A;
-      --accent:#00D9FF;
-      --accent-hover:#33E3FF;
-      --accent2:#0088FF;
-      --accent-dark:#00B8DB;
-      --success:#00E676;
-      --warning:#FFB300;
-      --error:#FF3D57;
-      --gradient-primary:linear-gradient(135deg, #0088FF 0%, #00D9FF 100%);
-      --gradient-card:linear-gradient(180deg, rgba(20,27,45,0.7) 0%, rgba(20,27,45,0.95) 100%);
-      --shadow-sm:0 2px 4px rgba(0,0,0,0.4);
-      --shadow-md:0 4px 16px rgba(0,0,0,0.5);
-      --shadow-lg:0 8px 32px rgba(0,0,0,0.6);
-      --shadow-glow:0 0 24px rgba(0,217,255,0.35);
+      --line:#FDF3E3;
+      --line-bright:#FFFFFF;
+      --accent:#4D96FF;
+      --accent-hover:#7AB3FF;
+      --accent2:#FFDC58;
+      --accent-dark:#2B6CB0;
+      --success:#6BCB77;
+      --warning:#FFDC58;
+      --error:#FF6B9D;
+      --gradient-primary:#FFDC58;
+      --gradient-card:#1A1A1A;
+      --shadow-sm:3px 3px 0 #000000;
+      --shadow-md:5px 5px 0 #000000;
+      --shadow-lg:8px 8px 0 #000000;
+      --shadow-glow:0 0 0 rgba(0,0,0,0);
     }
     
     [data-theme="light"]{
-      --bg:#FFFFFF;
-      --bg-elevated:#F6F8FA;
+      --bg:#FDF3E3;
+      --bg-elevated:#FFFFFF;
       --card:#FFFFFF;
-      --card-hover:#F6F8FA;
-      --surface:#FAFBFC;
-      --muted:#57606A;
-      --text:#1F2328;
+      --card-hover:#FFF6DE;
+      --surface:#FFFDF7;
+      --muted:#5C5546;
+      --text:#111111;
       --text-bright:#000000;
-      --line:#D0D7DE;
-      --line-bright:#B0B8C0;
-      --accent:#2DA44E;
-      --accent-hover:#2C974B;
-      --accent2:#0969DA;
-      --accent-dark:#1A7F37;
-      --success:#2DA44E;
-      --warning:#BF8700;
-      --error:#CF222E;
-      --gradient-primary:linear-gradient(135deg, #2DA44E 0%, #0969DA 100%);
-      --gradient-card:linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.95) 100%);
-      --shadow-sm:0 1px 3px rgba(0,0,0,0.1);
-      --shadow-md:0 4px 12px rgba(0,0,0,0.15);
-      --shadow-lg:0 8px 24px rgba(0,0,0,0.2);
-      --shadow-glow:0 0 20px rgba(45,164,78,0.2);
+      --line:#111111;
+      --line-bright:#111111;
+      --accent:#2563EB;
+      --accent-hover:#1D4ED8;
+      --accent2:#4D96FF;
+      --accent-dark:#1E40AF;
+      --success:#2E7D32;
+      --warning:#B45309;
+      --error:#D61F3F;
+      --gradient-primary:#111111;
+      --gradient-card:#FFFFFF;
+      --shadow-sm:3px 3px 0 #111111;
+      --shadow-md:5px 5px 0 #111111;
+      --shadow-lg:8px 8px 0 #111111;
+      --shadow-glow:0 0 0 rgba(0,0,0,0);
     }
     
     *{
@@ -745,6 +746,111 @@
       .pricing-row { flex-direction: column !important; }
       .feature-step { flex-direction: column !important; text-align: center; }
       .feature-step .feature-icon-box { margin: 0 auto; }
+    }
+
+    /* ── R1 NEO-BRUTALIST OVERRIDE ── */
+    *, input, select, textarea{
+      font-family:'Space Grotesk',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+    }
+    h1, h2, h3, .logo, .pricing-price{
+      font-family:'Archivo Black',sans-serif;
+      text-transform:uppercase;
+    }
+    h1, .logo{
+      background:none;
+      color:var(--text-bright);
+      -webkit-text-fill-color:var(--text-bright);
+    }
+    body, [data-theme="light"] body{
+      background:var(--bg);
+    }
+    .hero-glow, .hero-glow-2{
+      display:none;
+    }
+    button, #themeToggle{
+      border:3px solid var(--line) !important;
+      border-radius:0 !important;
+      box-shadow:var(--shadow-md) !important;
+      background:var(--gradient-primary) !important;
+      color:var(--bg) !important;
+      font-family:'Space Grotesk',sans-serif;
+      font-weight:700;
+    }
+    .btn-primary, .block-btn{
+      font-family:'Archivo Black',sans-serif;
+      text-transform:uppercase;
+    }
+    .exp-rate-btn, #themeToggle{
+      font-family:'Space Grotesk',sans-serif;
+      font-weight:700;
+      background:var(--card) !important;
+      color:var(--text) !important;
+    }
+    button::before, button:hover::before{
+      background:none;
+      opacity:0;
+    }
+    button:hover{
+      box-shadow:var(--shadow-lg) !important;
+    }
+    .card, .pricing-card, .sample-report, .rpt-card, .rpt-tile,
+    .metric-card, .faq-item,
+    #results .card, #reportViewContent .card,
+    #results .metric-card, #reportViewContent .metric-card,
+    #reportViewPage, #results table, #reportViewContent table{
+      background:var(--card) !important;
+      border:3px solid var(--line) !important;
+      border-radius:0 !important;
+      box-shadow:var(--shadow-md) !important;
+      backdrop-filter:none;
+    }
+    .pricing-card.featured{
+      border-color:var(--line) !important;
+    }
+    .metric-card{
+      border-left:3px solid var(--line) !important;
+    }
+    .feature-icon-box{
+      background:var(--surface);
+      border:3px solid var(--line);
+      border-radius:0;
+      box-shadow:var(--shadow-sm);
+    }
+    .feature-step:hover .feature-icon-box{
+      background:var(--surface);
+      box-shadow:var(--shadow-sm);
+      transform:none;
+    }
+    input, select, textarea{
+      border:3px solid var(--line);
+      border-radius:0;
+      background:var(--bg-elevated);
+    }
+    input:focus, select:focus, textarea:focus{
+      box-shadow:none;
+    }
+    .field-label, .metric-label, .rpt-tile-label, .sample-tag{
+      font-family:'Space Mono',monospace;
+      font-weight:700;
+    }
+    .rpt-tile-value{
+      color:var(--accent) !important;
+    }
+    #results h3, #reportViewPage > div > h3{
+      color:var(--text-bright);
+      background:none;
+      -webkit-text-fill-color:var(--text-bright);
+    }
+    #results .card:hover, #reportViewContent .card:hover,
+    #results .metric-card:hover, #reportViewContent .metric-card:hover,
+    .card:hover, .metric-card:hover, .pricing-card:hover,
+    .exp-rate-btn.active, .feature-step:hover .feature-icon-box{
+      transform:none;
+      box-shadow:var(--shadow-md);
+      background:var(--card);
+    }
+    #splash .pulse{
+      box-shadow:none;
     }
   </style>
 
