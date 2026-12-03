@@ -629,6 +629,7 @@
     <div class="menu-icon" id="menuIcon" aria-label="Open menu" role="button">&#9776;</div>
   <!-- Menu links -->
     <div class="menu" id="menu" role="menu">
+      <a href="#" id="dashboardLink" role="menuitem">Dashboard</a>
       <a href="#" id="profileLink" role="menuitem">Profile</a>
       <a href="#" id="newAnalysis" role="menuitem">New Analysis</a>
       <a href="#" id="library" role="menuitem">Library</a>
@@ -649,7 +650,7 @@
 
   <!-- Header -->
   <header class="container app-header">
-    <div class="brand" onclick="var p=getToken()?'analyze':'home';goTo(p);setHash(p)" style="cursor:pointer">
+    <div class="brand" onclick="var p=getToken()?'dashboard':'home';goTo(p);setHash(p)" style="cursor:pointer">
       <h1 class="logo" style="font-size:clamp(22px,6vw,42px);line-height:1.05;word-break:break-word"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.1em"><circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4L9 9zM9 9 5.5 7.5M10 13l-2 4m6-4 3 4m1-8 2.5-1.5M12 7V3"/></svg> BALL KNOWLEDGE</h1>
     </div>
     <nav aria-label="breadcrumbs" style="display:flex;align-items:center;gap:16px">
@@ -1063,6 +1064,66 @@
         <a href="#/privacy" onclick="event.preventDefault();setHash('privacy');goTo('privacy')" style="color:var(--muted);text-decoration:none;margin:0 12px">Privacy Policy</a>
       </p>
       <p style="color:var(--muted);font-size:12px;margin:0">&copy; 2026 Ball Knowledge. All rights reserved.</p>
+    </div>
+  </section>
+
+  <section class="card container hide" id="dashboardPage">
+    <div class="card" style="margin:12px 0 24px">
+      <div class="metric-label">PLAYER CARD</div>
+      <div style="font-size:32px;font-weight:700;color:var(--text-bright);margin:8px 0 20px"><span id="dashName">—</span></div>
+      <div class="row" style="align-items:flex-start;gap:24px">
+        <div><div class="field-label">POSITION</div><div id="dashPosition">—</div></div>
+        <div><div class="field-label">DOMINANT FOOT</div><div id="dashFoot">—</div></div>
+      </div>
+      <div style="border-top:3px solid var(--line);margin-top:20px;padding-top:16px">
+        <div class="metric-label">LEVEL</div>
+        <div style="font-size:36px;font-weight:700;font-family:'Archivo Black',sans-serif;color:var(--accent2);margin:6px 0">UNRANKED</div>
+        <div class="muted">No grade yet — the battery sets your level.</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin:24px 0">
+      <h3>GET STARTED</h3>
+      <div class="row" style="align-items:stretch">
+        <div class="metric-card" style="flex:1;min-width:180px"><div class="metric-label">1 FILM YOUR TESTS</div><div class="muted" style="margin-top:8px">Five short clips, one skill at a time.</div></div>
+        <div class="metric-card" style="flex:1;min-width:180px"><div class="metric-label">2 GET YOUR GRADE</div><div class="muted" style="margin-top:8px">Your level, your playing style, the evidence.</div></div>
+        <div class="metric-card" style="flex:1;min-width:180px"><div class="metric-label">3 TRAIN YOUR PLAN</div><div class="muted" style="margin-top:8px">Targets, drills, and a retest to move up.</div></div>
+      </div>
+      <button type="button" onclick="setHash('getStarted'); goTo('getStarted')" style="margin-top:16px">How to Film Your Tests</button>
+    </div>
+
+    <div class="card" style="margin:24px 0">
+      <h3>THE BATTERY</h3>
+      <div class="metric-label" style="border:3px solid var(--line);padding:14px;margin-bottom:16px">GRADED BATTERY: IN BUILD — Analyze a clip of each skill today. When grading launches, these five tests set your level.</div>
+      <div class="card" style="margin:12px 0;padding:16px">
+        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>JUGGLING</h4><div class="muted">Ball manipulation — the foundation. If you can juggle, you can dribble.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
+      </div>
+      <div class="card" style="margin:12px 0;padding:16px">
+        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>DRIBBLING</h4><div class="muted">Control at pace, both feet, tight turns.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
+      </div>
+      <div class="card" style="margin:12px 0;padding:16px">
+        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>SHOOTING</h4><div class="muted">The normal power shot, struck like a pro.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
+      </div>
+      <div class="card" style="margin:12px 0;padding:16px">
+        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>FIRST TOUCH</h4><div class="muted">Kill it dead — ground balls and balls out of the air.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
+      </div>
+      <div class="card" style="margin:12px 0;padding:16px">
+        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>PASSING</h4><div class="muted">Accuracy and weight, both feet.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card container hide" id="getStartedPage">
+    <h3>HOW TO FILM YOUR TESTS</h3>
+    <p>Your grade can only score what the camera sees. Set up right and every touch counts.</p>
+    <div class="card" style="margin:16px 0;padding:18px"><h4>Keep the phone steady</h4><p class="muted" style="margin:0">Tripod or propped, about waist height. A shaking camera hides touches.</p></div>
+    <div class="card" style="margin:16px 0;padding:18px"><h4>Full body in frame, the whole time</h4><p class="muted" style="margin:0">Head to feet, ball visible. If your feet leave the frame, those touches can't be graded.</p></div>
+    <div class="card" style="margin:16px 0;padding:18px"><h4>Landscape, good light</h4><p class="muted" style="margin:0">Face the light, never shoot into it. Dark or backlit video hides the ball.</p></div>
+    <div class="card" style="margin:16px 0;padding:18px"><h4>One player in frame</h4><p class="muted" style="margin:0">The grade follows one player. Keep the frame yours.</p></div>
+    <div class="card" style="margin:16px 0;padding:18px"><h4>Roll before the first touch</h4><p class="muted" style="margin:0">Start recording early and stop after the last touch. Clipped starts lose reps.</p></div>
+    <div class="row" style="margin-top:24px">
+      <button type="button" onclick="setHash('dashboard'); goTo('dashboard')">Go to the Battery</button>
+      <button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button>
     </div>
   </section>
 
@@ -2279,6 +2340,7 @@
     hide($('analysisCard')); hide($('libraryPage')); hide($('profilePage'));
     hide($('reportViewPage')); hide($('forgotCard')); hide($('resetCard'));
     hide($('termsPage')); hide($('privacyPage')); hide($('statsPage')); hide($('progressPage')); hide($('remindersPage'));
+    hide($('dashboardPage')); hide($('getStartedPage'));
 
     const menuContainer = document.querySelector('.menu-container');
     
@@ -2318,6 +2380,15 @@
     } else if (screen === 'analysis') {
       show($('analysisCard'));
       if ($('pageTag')) $('pageTag').textContent = 'Analysis';
+      if (menuContainer) menuContainer.style.display = 'block';
+    } else if (screen === 'dashboard') {
+      show($('dashboardPage'));
+      if ($('pageTag')) $('pageTag').textContent = 'Dashboard';
+      if (menuContainer) menuContainer.style.display = 'block';
+      loadDashboard();
+    } else if (screen === 'getStarted') {
+      show($('getStartedPage'));
+      if ($('pageTag')) $('pageTag').textContent = 'Get Started';
       if (menuContainer) menuContainer.style.display = 'block';
     } else if (screen === 'library') {
       show($('libraryPage'));
@@ -2369,6 +2440,8 @@
     if (page === 'library') { loadLibrary(); }
     else if (page === 'profile') { goTo('profile'); }
     else if (page === 'analysis') { goTo('analysis'); }
+    else if (page === 'dashboard') { goTo('dashboard'); }
+    else if (page === 'getStarted') { goTo('getStarted'); }
     else if (page === 'stats') { goTo('stats'); }
     else if (page === 'progress') { goTo('progress'); }
     else if (page === 'reminders') { goTo('reminders'); }
@@ -2500,8 +2573,8 @@
   }
 
   function proceedToAnalysis(){
-    setHash('analysis');
-    goTo('analysis');
+    setHash('dashboard');
+    goTo('dashboard');
     $('splash').style.display='none';
     loadSubscriptionStatus();
   }
@@ -2521,6 +2594,7 @@
   }
 
   /* Menu links */
+  $('dashboardLink')?.addEventListener('click',(e)=>{e.preventDefault();menuPanel.classList.remove('active');setHash('dashboard')});
   $('profileLink')?.addEventListener('click',(e)=>{e.preventDefault();menuPanel.classList.remove('active');setHash('profile')});
   $('newAnalysis')?.addEventListener('click',(e)=>{e.preventDefault();menuPanel.classList.remove('active');setHash('analysis');hide($('results'))});
   $('library')?.addEventListener('click',(e)=>{e.preventDefault();menuPanel.classList.remove('active');setHash('library')});
@@ -3636,6 +3710,21 @@
   /* Profile */
   let currentProfileData = {};
 
+  async function loadDashboard(){
+    $('dashName').textContent = '—';
+    $('dashPosition').textContent = '—';
+    $('dashFoot').textContent = '—';
+    try {
+      const res = await api('/api/profile');
+      if (!res.ok) throw new Error(res.error || 'Could not load profile');
+      const user = res.user || {};
+      const profile = res.profile || {};
+      $('dashName').textContent = user.name || '—';
+      $('dashPosition').textContent = profile.position || '—';
+      $('dashFoot').textContent = profile.foot ? (profile.foot === 'R' ? 'Right' : profile.foot === 'L' ? 'Left' : 'Both') : '—';
+    } catch {}
+  }
+
   async function loadProfile(){
     try {
       const res = await api('/api/profile');
@@ -3951,6 +4040,8 @@
         loadSubscriptionStatus();
         if (page === 'library') { loadLibrary(); }
         else if (page === 'profile') { goTo('profile'); }
+        else if (page === 'dashboard') { goTo('dashboard'); }
+        else if (page === 'getStarted') { goTo('getStarted'); }
         else if (page === 'stats') { goTo('stats'); }
         else if (page === 'progress') { goTo('progress'); }
         else if (page === 'reminders') { goTo('reminders'); }
