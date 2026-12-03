@@ -852,6 +852,67 @@
     #splash .pulse{
       box-shadow:none;
     }
+    /* ── R3.1 DASHBOARD (v6) ── */
+    .db-wrap{display:flex;flex-direction:column;gap:12px}
+    .db-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .db-card{background:var(--card);border:3px solid var(--line);box-shadow:5px 5px 0 var(--line);padding:13px;position:relative}
+    .db-card h3{font-family:'Archivo Black',sans-serif;font-size:14px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;color:var(--text)}
+    .db-go{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;color:var(--accent)}
+    .db-hint{position:absolute;top:-9px;right:9px;background:var(--line);color:var(--bg);font-family:'Space Mono',monospace;font-size:8px;font-weight:700;padding:2px 6px;letter-spacing:.06em;z-index:2}
+    .db-playercard{background:#111;color:#fdf3e3;border:3px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.35);padding:12px;position:relative;cursor:pointer}
+    .db-pc-top{display:flex;gap:10px;align-items:stretch}
+    .db-ovr{flex:0 0 30%;text-align:center;border-right:3px solid #fdf3e3;padding-right:9px;display:flex;flex-direction:column}
+    .db-ovr .db-lbl{font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.1em;color:#a39e93}
+    .db-ovr .db-big{font-family:'Archivo Black',sans-serif;font-size:clamp(22px,6vw,34px);line-height:1;margin:3px 0;color:#fdf3e3}
+    .db-rank{font-family:'Archivo Black',sans-serif;font-size:clamp(8px,2.4vw,11px);background:#ffdc58;color:#111;padding:3px 4px;display:inline-block}
+    .db-style{margin-top:auto;padding-top:8px;font-family:'Space Mono',monospace;font-size:8px;font-weight:700;line-height:1.5;color:#a39e93}
+    .db-attrs{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+    .db-attr{display:flex;align-items:center;gap:6px}
+    .db-attr .db-code{font-family:'Space Mono',monospace;font-weight:700;font-size:clamp(9px,2.6vw,12px);width:clamp(24px,7vw,32px);color:#fdf3e3}
+    .db-attr .db-track{flex:1;height:9px;border:2px solid #fdf3e3;background:repeating-linear-gradient(45deg,#fdf3e3,#fdf3e3 2px,transparent 2px,transparent 6px);opacity:.85}
+    .db-attr .db-val{font-family:'Archivo Black',sans-serif;font-size:clamp(10px,3vw,13px);width:16px;text-align:right;color:#fdf3e3}
+    .db-pc-name{margin-top:11px;border-top:3px solid #fdf3e3;padding-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px}
+    .db-pc-name .db-name{font-family:'Archivo Black',sans-serif;font-size:clamp(14px,4.4vw,21px);line-height:1;color:#fdf3e3}
+    .db-chips{display:flex;gap:4px}
+    .db-chip{font-family:'Space Mono',monospace;font-size:clamp(8px,2.2vw,10px);font-weight:700;border:2px solid #fdf3e3;padding:2px 5px;background:#ffdc58;color:#111}
+    .db-chip.db-alt{background:transparent;color:#fdf3e3}
+    .db-stats{display:flex;flex-direction:column;gap:12px}
+    .db-stat{background:var(--card);border:3px solid var(--line);box-shadow:4px 4px 0 var(--line);padding:9px 12px;flex:1;display:flex;flex-direction:column;justify-content:center}
+    .db-stat .db-n{font-family:'Archivo Black',sans-serif;font-size:clamp(17px,4.6vw,26px);line-height:1;color:var(--text)}
+    .db-stat .db-l{font-family:'Space Mono',monospace;font-size:clamp(8px,2.2vw,10px);font-weight:700;color:var(--muted);margin-top:3px;text-transform:uppercase}
+    .db-segs{display:flex;gap:2px;margin-top:6px}
+    .db-seg{flex:1;height:7px;border:2px solid var(--line);background:var(--card)}
+    .db-chk{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:2px dashed var(--line);opacity:.85}
+    .db-chk:last-of-type{border-bottom:none}
+    .db-box{flex:0 0 20px;height:20px;border:3px solid var(--line);background:var(--card)}
+    .db-chk .db-t{font-weight:700;font-size:13px;color:var(--text)}
+    .db-chk .db-s{font-size:11px;color:var(--muted)}
+    .db-minilink{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;margin-top:8px;display:inline-block;cursor:pointer}
+    .db-brow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:2px dashed var(--line)}
+    .db-brow:last-child{border-bottom:none;padding-bottom:1px}
+    .db-code{font-family:'Space Mono',monospace;font-weight:700;font-size:10px;color:#111;border:2px solid var(--line);padding:3px 4px;min-width:36px;text-align:center}
+    .db-brow .db-nm{font-weight:700;font-size:13px;color:var(--text)}
+    .db-brow .db-right{margin-left:auto;text-align:right}
+    .db-brow .db-best{font-family:'Archivo Black',sans-serif;font-size:13px;color:var(--text)}
+    .db-brow .db-st{font-family:'Space Mono',monospace;font-size:8px;font-weight:700;color:var(--muted);text-transform:uppercase}
+    .db-strip{font-family:'Space Mono',monospace;font-size:8px;font-weight:700;border:2px dashed var(--muted);color:var(--muted);padding:6px 8px;margin-bottom:4px;line-height:1.5;text-transform:uppercase}
+    .db-locktag{font-family:'Space Mono',monospace;font-size:9px;font-weight:700;background:#ff6b9d;color:#111;border:2px solid var(--line);padding:2px 6px}
+    .db-plan-s{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:11px}
+    .db-goal-lbl{display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:9px;font-weight:700;text-transform:uppercase;margin-bottom:6px;color:var(--text)}
+    .db-bars{display:flex;align-items:flex-end;gap:5px;height:48px;border-bottom:3px solid var(--line);padding:0 2px}
+    .db-bar{flex:1;background:#ff8c42;border:2px solid var(--line);border-bottom:none}
+    .db-days{display:flex;gap:5px;margin-top:4px}
+    .db-days div{flex:1;text-align:center;font-family:'Space Mono',monospace;font-size:8px;font-weight:700;color:var(--muted)}
+    .db-sched{display:flex;justify-content:space-between;align-items:center;border-top:2px dashed var(--line);margin-top:10px;padding-top:9px}
+    .db-sched .db-a{font-family:'Archivo Black',sans-serif;font-size:13px;text-transform:uppercase;color:var(--text)}
+    .db-sched .db-b{font-family:'Space Mono',monospace;font-size:9px;font-weight:700;color:var(--accent);text-transform:uppercase}
+    .db-act{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:2px dashed var(--line)}
+    .db-act:last-child{border-bottom:none;padding-bottom:2px}
+    .db-act .db-ic{flex:0 0 34px;height:34px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-weight:700;font-size:10px;color:#111}
+    .db-act .db-t{font-weight:700;font-size:13px;color:var(--text)}
+    .db-act .db-w{font-size:11px;color:var(--muted)}
+    .db-act .db-score{margin-left:auto;font-family:'Archivo Black',sans-serif;font-size:13px;background:var(--bg);border:2px solid var(--line);padding:3px 7px;color:var(--text)}
+    .db-empty{font-size:12px;color:var(--muted);padding:6px 0}
   </style>
 
   <section class="container hide" id="homePage" style="padding:40px 20px">
@@ -1068,47 +1129,71 @@
   </section>
 
   <section class="card container hide" id="dashboardPage">
-    <div class="card" style="margin:12px 0 24px">
-      <div class="metric-label">PLAYER CARD</div>
-      <div style="font-size:32px;font-weight:700;color:var(--text-bright);margin:8px 0 20px"><span id="dashName">—</span></div>
-      <div class="row" style="align-items:flex-start;gap:24px">
-        <div><div class="field-label">POSITION</div><div id="dashPosition">—</div></div>
-        <div><div class="field-label">DOMINANT FOOT</div><div id="dashFoot">—</div></div>
+    <div class="db-wrap">
+      <div class="db-row">
+        <div class="db-playercard" onclick="goTo('profile')">
+          <div class="db-hint">Preview → Profile</div>
+          <div class="db-pc-top">
+            <div class="db-ovr">
+              <div>
+                <div class="db-lbl">Level</div>
+                <div class="db-big">—</div>
+                <div class="db-rank">UNRANKED</div>
+              </div>
+              <div class="db-style">STYLE<br>— — —</div>
+            </div>
+            <div class="db-attrs">
+              <div class="db-attr"><div class="db-code">JUG</div><div class="db-track"></div><div class="db-val">—</div></div>
+              <div class="db-attr"><div class="db-code">DRB</div><div class="db-track"></div><div class="db-val">—</div></div>
+              <div class="db-attr"><div class="db-code">SHO</div><div class="db-track"></div><div class="db-val">—</div></div>
+              <div class="db-attr"><div class="db-code">TCH</div><div class="db-track"></div><div class="db-val">—</div></div>
+              <div class="db-attr"><div class="db-code">PAS</div><div class="db-track"></div><div class="db-val">—</div></div>
+            </div>
+          </div>
+          <div class="db-pc-name">
+            <div class="db-name" id="dashName">Player</div>
+            <div class="db-chips"><div class="db-chip" id="dashPosition">—</div><div class="db-chip db-alt" id="dashFoot">—</div></div>
+          </div>
+        </div>
+        <div class="db-stats">
+          <div class="db-stat"><div class="db-n">0/5</div><div class="db-l">Tests Done</div><div class="db-segs"><div class="db-seg"></div><div class="db-seg"></div><div class="db-seg"></div><div class="db-seg"></div><div class="db-seg"></div></div></div>
+          <div class="db-stat"><div class="db-n">—</div><div class="db-l">Day Streak</div></div>
+          <div class="db-stat"><div class="db-n" id="dbClips">—</div><div class="db-l">Clips Analyzed</div></div>
+        </div>
       </div>
-      <div style="border-top:3px solid var(--line);margin-top:20px;padding-top:16px">
-        <div class="metric-label">LEVEL</div>
-        <div style="font-size:36px;font-weight:700;font-family:'Archivo Black',sans-serif;color:var(--accent2);margin:6px 0">UNRANKED</div>
-        <div class="muted">No grade yet — the battery sets your level.</div>
+      <div class="db-row">
+        <div class="db-card">
+          <div class="db-hint">Preview → Get Started</div>
+          <h3>How to Get Started</h3>
+          <div class="db-chk"><div class="db-box"></div><div><div class="db-t">Film your tests</div><div class="db-s">Five clips, one skill at a time</div></div></div>
+          <div class="db-chk"><div class="db-box"></div><div><div class="db-t">Get your grade</div><div class="db-s">Level, style, evidence</div></div></div>
+          <div class="db-chk"><div class="db-box"></div><div><div class="db-t">Train your plan</div><div class="db-s">Targets, drills, retest</div></div></div>
+          <span class="db-minilink" onclick="goTo('getStarted')">How to film your tests →</span>
+        </div>
+        <div class="db-card">
+          <div class="db-hint">Preview → Battery</div>
+          <h3>The Battery</h3>
+          <div class="db-strip">Graded battery: in build — analyze a clip of each skill today. When grading launches, these five tests set your level.</div>
+          <div class="db-brow"><div class="db-code" style="background:#ffdc58">JUG</div><div class="db-nm">Juggling</div><div class="db-right"><div class="db-best">—</div><div class="db-st">Not Started</div></div></div>
+          <div class="db-brow"><div class="db-code" style="background:#ff6b9d">DRB</div><div class="db-nm">Dribbling</div><div class="db-right"><div class="db-best">—</div><div class="db-st">Not Started</div></div></div>
+          <div class="db-brow"><div class="db-code" style="background:#ff8c42">SHO</div><div class="db-nm">Shooting</div><div class="db-right"><div class="db-best">—</div><div class="db-st">Not Started</div></div></div>
+          <div class="db-brow"><div class="db-code" style="background:#4d96ff">TCH</div><div class="db-nm">First Touch</div><div class="db-right"><div class="db-best">—</div><div class="db-st">Not Started</div></div></div>
+          <div class="db-brow"><div class="db-code" style="background:#6bcb77">PAS</div><div class="db-nm">Passing</div><div class="db-right"><div class="db-best">—</div><div class="db-st">Not Started</div></div></div>
+        </div>
       </div>
-    </div>
-
-    <div class="card" style="margin:24px 0">
-      <h3>GET STARTED</h3>
-      <div class="row" style="align-items:stretch">
-        <div class="metric-card" style="flex:1;min-width:180px"><div class="metric-label">1 FILM YOUR TESTS</div><div class="muted" style="margin-top:8px">Five short clips, one skill at a time.</div></div>
-        <div class="metric-card" style="flex:1;min-width:180px"><div class="metric-label">2 GET YOUR GRADE</div><div class="muted" style="margin-top:8px">Your level, your playing style, the evidence.</div></div>
-        <div class="metric-card" style="flex:1;min-width:180px"><div class="metric-label">3 TRAIN YOUR PLAN</div><div class="muted" style="margin-top:8px">Targets, drills, and a retest to move up.</div></div>
+      <div class="db-card">
+        <div class="db-hint">Preview → Plan</div>
+        <h3>Your Plan <span class="db-locktag">Locked</span></h3>
+        <div class="db-plan-s">No plan yet. Your plan is built from your grade — finish the battery and it lands here: targets, daily work, your week at a glance.</div>
+        <div class="db-goal-lbl"><span>Weekly Goal — Train 4 Days</span><span>0%</span></div>
+        <div class="db-bars"><div class="db-bar" style="height:10%"></div><div class="db-bar" style="height:10%"></div><div class="db-bar" style="height:10%"></div><div class="db-bar" style="height:10%"></div><div class="db-bar" style="height:10%"></div><div class="db-bar" style="height:10%"></div><div class="db-bar" style="height:10%"></div></div>
+        <div class="db-days"><div>MO</div><div>TU</div><div>WE</div><div>TH</div><div>FR</div><div>SA</div><div>SU</div></div>
+        <div class="db-sched"><div class="db-a">Schedule</div><div class="db-b" id="dbSchedLink">On your Plan page →</div></div>
       </div>
-      <button type="button" onclick="setHash('getStarted'); goTo('getStarted')" style="margin-top:16px">How to Film Your Tests</button>
-    </div>
-
-    <div class="card" style="margin:24px 0">
-      <h3>THE BATTERY</h3>
-      <div class="metric-label" style="border:3px solid var(--line);padding:14px;margin-bottom:16px">GRADED BATTERY: IN BUILD — Analyze a clip of each skill today. When grading launches, these five tests set your level.</div>
-      <div class="card" style="margin:12px 0;padding:16px">
-        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>JUGGLING</h4><div class="muted">Ball manipulation — the foundation. If you can juggle, you can dribble.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
-      </div>
-      <div class="card" style="margin:12px 0;padding:16px">
-        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>DRIBBLING</h4><div class="muted">Control at pace, both feet, tight turns.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
-      </div>
-      <div class="card" style="margin:12px 0;padding:16px">
-        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>SHOOTING</h4><div class="muted">The normal power shot, struck like a pro.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
-      </div>
-      <div class="card" style="margin:12px 0;padding:16px">
-        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>FIRST TOUCH</h4><div class="muted">Kill it dead — ground balls and balls out of the air.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
-      </div>
-      <div class="card" style="margin:12px 0;padding:16px">
-        <div class="row" style="justify-content:space-between;align-items:center"><div><h4>PASSING</h4><div class="muted">Accuracy and weight, both feet.</div></div><div class="metric-label">NOT STARTED</div><button type="button" onclick="setHash('analysis'); goTo('analysis')">Analyze a Clip</button></div>
+      <div class="db-card">
+        <div class="db-hint">Preview → Library</div>
+        <h3>Recent Activities <span class="db-go" onclick="goTo('library')" style="cursor:pointer">Library →</span></h3>
+        <div id="dbRecent"><div class="db-empty">No analyses yet — your recent work lands here.</div></div>
       </div>
     </div>
   </section>
@@ -3723,6 +3808,48 @@
       $('dashPosition').textContent = profile.position || '—';
       $('dashFoot').textContent = profile.foot ? (profile.foot === 'R' ? 'Right' : profile.foot === 'L' ? 'Left' : 'Both') : '—';
     } catch {}
+
+    const clipsEl = $('dbClips');
+    const recentEl = $('dbRecent');
+    const emptyRecent = '<div class="db-empty">No analyses yet — your recent work lands here.</div>';
+    clipsEl.textContent = '—';
+    recentEl.innerHTML = emptyRecent;
+    try {
+      const res = await api('/api/analyses');
+      if (!res.ok) throw new Error(res.error || 'Could not load analyses');
+      const items = Array.isArray(res.items) ? res.items : [];
+      if (!items.length) return;
+
+      const rows = items.slice(0, 3).map(item => {
+        const skill = String(item.skillFocus || item.skill || '').trim();
+        const skillLabel = skill || String(item.videoType || 'Training').trim();
+        const key = skill.toLowerCase();
+        const mapped = key.includes('juggling') ? ['JUG', '#ffdc58']
+          : key.includes('dribbling') ? ['DRB', '#ff6b9d']
+          : key.includes('shooting') ? ['SHO', '#ff8c42']
+          : key.includes('first touch') ? ['TCH', '#4d96ff']
+          : key.includes('passing') ? ['PAS', '#6bcb77']
+          : ['BK', '#fdf3e3'];
+        const dateValue = item.createdAt ?? item.created_at;
+        const date = dateValue !== undefined && dateValue !== null && dateValue !== '' ? new Date(dateValue) : null;
+        const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString() : '';
+        const scoreCandidates = [
+          item.score, item.range, item.sessionSnapshot?.levelScore,
+          item.analysis?.score, item.analysis?.range, item.analysis?.sessionSnapshot?.levelScore,
+        ];
+        const scoreValue = scoreCandidates.find(value => value !== undefined && value !== null && value !== '');
+        const scoreChip = scoreValue === undefined
+          ? ''
+          : `<div class="db-score">${esc(String(scoreValue))}</div>`;
+        const dateLine = dateText ? `<div class="db-w">${esc(dateText)}</div>` : '';
+        return `<div class="db-act"><div class="db-ic" style="background:${mapped[1]}">${mapped[0]}</div><div><div class="db-t">${esc(skillLabel)} — analysis</div>${dateLine}</div>${scoreChip}</div>`;
+      });
+      recentEl.innerHTML = rows.join('');
+      clipsEl.textContent = String(items.length);
+    } catch {
+      clipsEl.textContent = '—';
+      recentEl.innerHTML = emptyRecent;
+    }
   }
 
   async function loadProfile(){
