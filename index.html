@@ -651,7 +651,6 @@
   <header class="container app-header">
     <div class="brand" onclick="var p=getToken()?'analyze':'home';goTo(p);setHash(p)" style="cursor:pointer">
       <h1 class="logo" style="font-size:clamp(22px,6vw,42px);line-height:1.05;word-break:break-word"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.1em"><circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4L9 9zM9 9 5.5 7.5M10 13l-2 4m6-4 3 4m1-8 2.5-1.5M12 7V3"/></svg> BALL KNOWLEDGE</h1>
-      <p class="muted" style="margin:0;font-size:12px">Personal Soccer Training Analysis</p>
     </div>
     <nav aria-label="breadcrumbs" style="display:flex;align-items:center;gap:16px">
       <button id="themeToggle" onclick="toggleTheme()" style="background:var(--card);border:1px solid var(--line);color:var(--text);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:14px;transition:all 0.3s ease;display:flex;align-items:center;gap:8px" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--line)'">
@@ -860,16 +859,16 @@
       <div class="hero-glow"></div>
       <div class="hero-glow-2"></div>
       <div style="position:relative;z-index:1" class="fade-in">
-        <p style="font-size:14px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin:0 0 20px">AI-Powered Soccer Coaching</p>
-        <h1 class="logo" style="margin-bottom:24px;font-size:clamp(54px,16vw,110px);line-height:0.95"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.1em"><circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4L9 9zM9 9 5.5 7.5M10 13l-2 4m6-4 3 4m1-8 2.5-1.5M12 7V3"/></svg> BALL<br>KNOWLEDGE</h1>
+        <p style="font-size:14px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin:0 0 20px">Soccer, Graded Honestly</p>
+        <h1 class="logo" style="margin-bottom:24px;font-size:clamp(54px,16vw,110px);line-height:0.95"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.1em"><circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4L9 9zM9 9 5.5 7.5M10 13l-2 4m6-4 3 4m1-8 2.5-1.5M12 7V3"/></svg> PROVE<br>YOUR LEVEL.</h1>
         <p style="font-size:22px;line-height:1.5;margin:0 auto 20px;max-width:600px;color:var(--muted);font-weight:400">
-          Upload your training video. Get a full coaching report in seconds. Improve faster than ever.
+          Upload your training clips. Get graded like a coach is watching — your level, your weak links, and the plan to fix them.
         </p>
         <p style="font-size:16px;color:var(--text);margin:0 0 40px;font-weight:600">
           Your first <span style="color:var(--accent)">2 analyses are free</span> — no credit card needed.
         </p>
-        <button onclick="setHash('signup'); goTo('signup')" class="btn-primary fade-in fade-in-d2" style="padding:20px 56px;font-size:20px;min-height:64px;font-weight:800;box-shadow:0 8px 30px rgba(0,217,255,0.3);text-transform:uppercase;letter-spacing:1px;border-radius:14px">
-          Get Started Free →
+        <button onclick="setHash('signup'); goTo('signup')" class="btn-primary fade-in fade-in-d2" style="padding:20px 56px;font-size:20px;min-height:64px;font-weight:800;text-transform:uppercase;letter-spacing:1px">
+          Get Your Grade
         </button>
       </div>
     </div>
@@ -877,12 +876,12 @@
     <!-- Social Proof Stats -->
     <div class="fade-in fade-in-d3" style="display:flex;justify-content:center;gap:48px;flex-wrap:wrap;padding:40px 20px 60px;max-width:700px;margin:0 auto">
       <div style="text-align:center">
-        <div class="stat-num" style="font-size:36px;font-weight:900;color:var(--accent);letter-spacing:-1px">AI</div>
-        <div style="font-size:13px;color:var(--muted);margin-top:4px;font-weight:500">Video Analysis</div>
+        <div class="stat-num" style="font-size:36px;font-weight:900;color:var(--accent);letter-spacing:-1px">100%</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px;font-weight:500">Evidence, No Guessing</div>
       </div>
       <div style="text-align:center">
         <div class="stat-num" style="font-size:36px;font-weight:900;color:var(--accent);letter-spacing:-1px">&lt; 60s</div>
-        <div style="font-size:13px;color:var(--muted);margin-top:4px;font-weight:500">Full Report</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px;font-weight:500">Full Grade</div>
       </div>
       <div style="text-align:center">
         <div class="stat-num" style="font-size:36px;font-weight:900;color:var(--accent);letter-spacing:-1px">24/7</div>
@@ -910,16 +909,16 @@
         <div class="card feature-step fade-in fade-in-d2" style="display:flex;gap:28px;align-items:center;padding:32px 36px;cursor:default">
           <div class="feature-icon-box"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-5.8 1A3.5 3.5 0 0 0 4 10a3.5 3.5 0 0 0 2.2 6A3 3 0 0 0 12 18z"/><path d="M12 3a3 3 0 0 1 5.8 1A3.5 3.5 0 0 1 20 10a3.5 3.5 0 0 1-2.2 6A3 3 0 0 1 12 18zM12 3v18m-4-13 2 1m6-1-2 1m-6 4 2-1m6 1-2-1"/></svg></div>
           <div style="flex:1">
-            <h3 style="margin:0 0 8px 0;font-size:20px;color:var(--text-bright)">2. AI Watches the Full Video</h3>
-            <p style="margin:0;color:var(--muted);font-size:15px;line-height:1.6">Our AI analyzes every second of your video — footwork, body position, technique, and consistency.</p>
+            <h3 style="margin:0 0 8px 0;font-size:20px;color:var(--text-bright)">2. Every Second Gets Watched</h3>
+            <p style="margin:0;color:var(--muted);font-size:15px;line-height:1.6">We analyze every second of your video — footwork, body position, technique, and consistency.</p>
           </div>
         </div>
         
         <div class="card feature-step fade-in fade-in-d3" style="display:flex;gap:28px;align-items:center;padding:32px 36px;cursor:default">
           <div class="feature-icon-box"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5m5 5V5m5 11v-8"/></svg></div>
           <div style="flex:1">
-            <h3 style="margin:0 0 8px 0;font-size:20px;color:var(--text-bright)">3. Get Your Coaching Report</h3>
-            <p style="margin:0;color:var(--muted);font-size:15px;line-height:1.6">Receive a detailed breakdown with skill level, improvement tips, practice drills, and YouTube recommendations.</p>
+            <h3 style="margin:0 0 8px 0;font-size:20px;color:var(--text-bright)">3. Get Your Grade + Plan</h3>
+            <p style="margin:0;color:var(--muted);font-size:15px;line-height:1.6">A detailed breakdown: your skill level, your top fixes, practice drills, and the exact moments they came from.</p>
           </div>
         </div>
       </div>
@@ -928,26 +927,26 @@
     <!-- Sample Report Preview -->
     <div style="max-width:900px;margin:0 auto 100px">
       <h2 class="fade-in" style="text-align:center;font-size:40px;margin-bottom:12px;color:var(--text-bright);font-weight:800;letter-spacing:-1px">What You'll Get</h2>
-      <p class="fade-in fade-in-d1" style="text-align:center;color:var(--muted);font-size:17px;margin-bottom:48px">A real coaching report — not generic tips</p>
+      <p class="fade-in fade-in-d1" style="text-align:center;color:var(--muted);font-size:17px;margin-bottom:48px">A real grade — not generic tips</p>
       
       <div class="sample-report fade-in fade-in-d2">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:8px">
           <div>
-            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600">Analysis Report</div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600">Coaching Report</div>
             <div style="font-size:18px;font-weight:700;color:var(--text-bright);margin-top:4px">Training Session — Juggling</div>
           </div>
-          <span class="sample-tag" style="background:rgba(0,217,255,0.12);color:var(--accent)">Advanced</span>
+          <span class="sample-tag" style="background:var(--card-hover);color:var(--accent)">Advanced</span>
         </div>
         <div style="border-top:1px solid var(--line);padding-top:16px;margin-bottom:16px">
           <div style="font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Session Summary</div>
           <p style="font-size:14px;color:var(--muted);line-height:1.7;margin:0">The player demonstrates strong ball control with consistent foot-only juggling. Both feet are used with fluid transitions between touches. Around-the-world tricks are executed cleanly with good rhythm...</p>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
-          <div style="background:var(--surface);padding:14px;border-radius:10px;border:1px solid var(--line)">
+          <div style="background:var(--surface);padding:14px;border-radius:0;border:3px solid var(--line)">
             <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;font-weight:600">Skill Focus</div>
             <div style="font-size:15px;font-weight:700;color:var(--text-bright);margin-top:4px">Ball Control</div>
           </div>
-          <div style="background:var(--surface);padding:14px;border-radius:10px;border:1px solid var(--line)">
+          <div style="background:var(--surface);padding:14px;border-radius:0;border:3px solid var(--line)">
             <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;font-weight:600">Skill Level</div>
             <div style="font-size:15px;font-weight:700;color:var(--accent);margin-top:4px">8-9 / Advanced</div>
           </div>
