@@ -213,6 +213,7 @@ async function initDB() {
     };
     await addCol('users', 'name', 'TEXT');
     await addCol('users', 'pass_hash', 'TEXT');
+    await addCol('users', 'password_hash', 'TEXT');
     await addCol('users', 'age', 'INTEGER');
     await addCol('users', 'dob', 'TEXT');
     await addCol('users', 'subscription_status', "TEXT DEFAULT 'free'");
