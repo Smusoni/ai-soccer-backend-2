@@ -939,7 +939,8 @@
     .as-grade-row:last-child{border-bottom:none}
     .as-auth-eyebrow{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--accent);margin:0 0 6px;text-transform:uppercase}
     .as-auth-label{display:block;align-self:flex-start;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:0 0 -8px;text-transform:uppercase}
-    #signupCard #su_dob{-webkit-appearance:auto;appearance:auto;height:52px;line-height:1.2;padding:12px 12px}
+    #signupCard #su_dob{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:52px;min-height:52px;line-height:1.2;padding:12px}
+    #signupCard #su_dob::-webkit-datetime-edit,#signupCard #su_dob::-webkit-datetime-edit-fields-wrapper{padding:0;line-height:1.2}
     .as-auth-card input::placeholder{color:transparent}
     a.as-auth-link{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;color:var(--accent);text-decoration:underline;text-transform:uppercase;cursor:pointer}
     button.as-auth-link{background:transparent!important;color:var(--accent)!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:0!important;padding:0!important;font-family:'Space Mono',monospace!important;font-size:10px!important;font-weight:700!important;text-transform:uppercase;cursor:pointer}
@@ -1354,10 +1355,8 @@
         <input id="su_password" type="password" placeholder="Create password" style="width:100%">
         <label class="as-auth-label" for="su_password2">Confirm password</label>
         <input id="su_password2" type="password" placeholder="Confirm password" style="width:100%">
-        <div style="width:100%">
-          <label class="as-auth-label" for="su_dob">Date of Birth</label>
-          <input id="su_dob" type="date" style="width:100%">
-        </div>
+        <label class="as-auth-label" for="su_dob">Date of Birth</label>
+        <input id="su_dob" type="date" style="width:100%">
       </div>
       <button id="signupBtn" class="block-btn" style="margin-top:16px">Sign Up</button>
       <p style="margin-top:12px;font-size:12px;color:var(--muted);text-align:center">
