@@ -167,6 +167,7 @@ async function initDB() {
         video_url TEXT,
         public_id TEXT,
         skill TEXT,
+        assessment_submission BOOLEAN NOT NULL DEFAULT FALSE,
         raw JSONB DEFAULT '{}',
         created_at BIGINT DEFAULT (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT
       )`,
@@ -232,6 +233,7 @@ async function initDB() {
     await addCol('analyses', 'video_url', 'TEXT');
     await addCol('analyses', 'public_id', 'TEXT');
     await addCol('analyses', 'skill', 'TEXT');
+    await addCol('analyses', 'assessment_submission', 'BOOLEAN NOT NULL DEFAULT FALSE');
     await addCol('analyses', 'raw', "JSONB DEFAULT '{}'");
     await addCol('player_stats', 'monthly_activity', "JSONB DEFAULT '{}'");
     await addCol('skill_reminders', 'drill', 'TEXT');
@@ -371,6 +373,7 @@ async function getAnalysesByUser(userId) {
     commonMistakesForPosition: r.common_mistakes, practiceProgression: r.practice_progression,
     youtubeRecommendations: r.youtube_recommendations,
     video_url: r.video_url, public_id: r.public_id, skill: r.skill,
+    assessmentSubmission: r.assessment_submission,
     raw: r.raw, created_at: r.created_at instanceof Date ? r.created_at.getTime() : Number(r.created_at) || Date.now(),
   }));
 }
@@ -389,6 +392,7 @@ async function getAnalysisById(userId, analysisId) {
     commonMistakesForPosition: r.common_mistakes, practiceProgression: r.practice_progression,
     youtubeRecommendations: r.youtube_recommendations,
     video_url: r.video_url, public_id: r.public_id, skill: r.skill,
+    assessmentSubmission: r.assessment_submission,
     raw: r.raw, created_at: r.created_at instanceof Date ? r.created_at.getTime() : Number(r.created_at) || Date.now(),
   };
 }
@@ -397,14 +401,14 @@ async function insertAnalysis(userId, item) {
   const doInsert = () => pool.query(
     `INSERT INTO analyses (id, user_id, candidate_name, video_type, skill_focus, secondary_skills,
        session_summary, current_level, technical_analysis, improvement_tips, common_mistakes,
-       practice_progression, youtube_recommendations, video_url, public_id, skill, raw)
-     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+       practice_progression, youtube_recommendations, video_url, public_id, skill, assessment_submission, raw)
+     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
     [item.id, userId, item.candidateName, item.videoType || 'training', item.skillFocus,
      JSON.stringify(item.secondarySkills || []), item.sessionSummary, item.currentLevel,
      JSON.stringify(item.technicalAnalysis || {}), JSON.stringify(item.improvementTips || []),
      JSON.stringify(item.commonMistakesForPosition || []), JSON.stringify(item.practiceProgression || []),
      JSON.stringify(item.youtubeRecommendations || []), item.video_url || null, item.public_id || null,
-     item.skill || null, JSON.stringify(item.raw || {})]
+     item.skill || null, item.assessmentSubmission === true, JSON.stringify(item.raw || {})]
   );
 
   try {
@@ -424,7 +428,7 @@ async function insertAnalysis(userId, item) {
           technical_analysis JSONB DEFAULT '{}', improvement_tips JSONB DEFAULT '[]',
           common_mistakes JSONB DEFAULT '[]', practice_progression JSONB DEFAULT '[]',
           youtube_recommendations JSONB DEFAULT '[]', video_url TEXT, public_id TEXT,
-          skill TEXT, raw JSONB DEFAULT '{}',
+          skill TEXT, assessment_submission BOOLEAN NOT NULL DEFAULT FALSE, raw JSONB DEFAULT '{}',
           created_at BIGINT DEFAULT (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT
         )`);
         const addCol = async (col, type) => {
@@ -436,7 +440,9 @@ async function insertAnalysis(userId, item) {
         await addCol('technical_analysis', "JSONB DEFAULT '{}'"); await addCol('improvement_tips', "JSONB DEFAULT '[]'");
         await addCol('common_mistakes', "JSONB DEFAULT '[]'"); await addCol('practice_progression', "JSONB DEFAULT '[]'");
         await addCol('youtube_recommendations', "JSONB DEFAULT '[]'"); await addCol('video_url', 'TEXT');
-        await addCol('public_id', 'TEXT'); await addCol('skill', 'TEXT'); await addCol('raw', "JSONB DEFAULT '{}'");
+        await addCol('public_id', 'TEXT'); await addCol('skill', 'TEXT');
+        await addCol('assessment_submission', 'BOOLEAN NOT NULL DEFAULT FALSE');
+        await addCol('raw', "JSONB DEFAULT '{}'");
         // Fix legacy NOT NULL constraints
         try { await pool.query(`ALTER TABLE analyses ALTER COLUMN analysis_data DROP NOT NULL`); } catch {}
         try { await pool.query(`ALTER TABLE analyses ALTER COLUMN analysis_data SET DEFAULT '{}'::jsonb`); } catch {}
@@ -524,7 +530,7 @@ async function deleteAnalysis(userId, analysisId) {
 async function getAnalysisCount(userId) {
   try {
     const { rows } = await pool.query(
-      'SELECT COUNT(*) as count FROM analyses WHERE user_id = $1', [userId]
+      'SELECT COUNT(*) as count FROM analyses WHERE user_id = $1 AND assessment_submission = FALSE', [userId]
     );
     return parseInt(rows[0].count, 10);
   } catch (e) {
@@ -1979,12 +1985,13 @@ app.post('/api/verify-checkout', auth, async (req, res) => {
 
 app.post('/api/analyze', auth, async (req, res) => {
   try {
+    const assessmentSubmission = req.body?.assessmentSubmission === true;
     const currentUser = await findUserById(req.userId);
     const analysisCount = await getAnalysisCount(req.userId);
     const subStatus = currentUser?.subscription_status || 'free';
     const isAdmin = ADMIN_EMAILS.includes(currentUser?.email?.toLowerCase());
 
-    if (!isAdmin && analysisCount >= FREE_ANALYSIS_LIMIT && subStatus !== 'active') {
+    if (!assessmentSubmission && !isAdmin && analysisCount >= FREE_ANALYSIS_LIMIT && subStatus !== 'active') {
       return res.status(403).json({
         ok: false,
         error: 'limit_reached',
@@ -2046,6 +2053,7 @@ app.post('/api/analyze', auth, async (req, res) => {
       video_url: videoUrl,
       public_id: publicId || null,
       skill: requestedFocus || profile.skill || null,
+      assessmentSubmission,
       raw: result.raw,
       created_at: Date.now(),
     };
