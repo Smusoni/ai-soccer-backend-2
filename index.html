@@ -2521,6 +2521,8 @@
   let assessmentPreviewUrl = null;
   let assessmentUploadedUrl = null;
   let assessmentUploadedDuration = 30;
+  let assessmentPollTimer = null;
+  let assessmentPollInFlight = false;
 
   function testNumberFromSkill(value){
     const normalized = String(value || '').toLowerCase().trim().replace(/\s+/g,' ');
@@ -2554,7 +2556,10 @@
 
   function assessmentProgress(items){
     const newestFirst = [...items].sort((a,b) => analysisTimestamp(b) - analysisTimestamp(a));
-    return TESTS.map(test => ({ test, item:newestFirst.find(item => analysisMatchesTest(item,test)) || null }));
+    return TESTS.map(test => {
+      const item = newestFirst.find(row => analysisMatchesTest(row,test)) || null;
+      return { test, item, status:item ? (item.analysis_status || 'complete') : 'not_started' };
+    });
   }
 
   function shortAnalysisDate(item){
@@ -2567,9 +2572,15 @@
   function renderAssessment(items){
     const progress = assessmentProgress(items);
     let done = 0;
-    progress.forEach(({test,item}) => {
+    progress.forEach(({test,item,status:analysisStatus}) => {
       const status = $(`asStatus${test.n}`);
-      if (item) {
+      if (item && analysisStatus === 'pending') {
+        status.textContent = '⏳ READING YOUR CLIP…';
+        status.classList.remove('as-complete');
+      } else if (item && analysisStatus === 'failed') {
+        status.textContent = "⚠ COULDN'T READ THAT CLIP — TAP TO RE-FILM";
+        status.classList.remove('as-complete');
+      } else if (item) {
         done++;
         status.textContent = `✓ DONE · ${shortAnalysisDate(item)}`;
         status.classList.add('as-complete');
@@ -2585,6 +2596,38 @@
     gradeButton.disabled = done < 5;
     gradeButton.style.opacity = done < 5 ? '.45' : '1';
     if (done === 5) gradeButton.onclick = () => goTo('grade');
+    updateAssessmentPolling(items);
+  }
+
+  function stopAssessmentPolling(){
+    if (assessmentPollTimer) clearInterval(assessmentPollTimer);
+    assessmentPollTimer = null;
+  }
+
+  function updateAssessmentPolling(items){
+    const hasPending = assessmentProgress(items).some(entry => entry.status === 'pending');
+    if (!hasPending) { stopAssessmentPolling(); return; }
+    if (!assessmentPollTimer) assessmentPollTimer = setInterval(pollAssessmentStatuses, 5000);
+  }
+
+  async function pollAssessmentStatuses(){
+    const assessmentVisible = !$('assessmentPage').classList.contains('hide');
+    const dashboardVisible = !$('dashboardPage').classList.contains('hide');
+    if (!assessmentVisible && !dashboardVisible) { stopAssessmentPolling(); return; }
+    if (assessmentPollInFlight) return;
+    assessmentPollInFlight = true;
+    try {
+      const res = await api('/api/analyses');
+      if (!res.ok) return;
+      const items = Array.isArray(res.items) ? res.items : [];
+      const assessmentStillVisible = !$('assessmentPage').classList.contains('hide');
+      const dashboardStillVisible = !$('dashboardPage').classList.contains('hide');
+      if (!assessmentStillVisible && !dashboardStillVisible) { stopAssessmentPolling(); return; }
+      if (assessmentStillVisible) renderAssessment(items);
+      if (dashboardStillVisible) renderDashboardAssessment(items);
+    } catch {} finally {
+      assessmentPollInFlight = false;
+    }
   }
 
   async function loadAssessment(){
@@ -2678,7 +2721,6 @@
       const upload = await uploadVideoToCloudinary(assessmentSelectedFile);
       assessmentUploadedUrl = upload.secureUrl;
       assessmentUploadedDuration = Number(upload.duration) || 30;
-      $('upStatus').textContent = 'Reading your clip…';
       const user = currentProfileData.user || {};
       const profile = currentProfileData.profile || {};
       const out = await api('/api/analyze', {
@@ -2731,6 +2773,7 @@
   /* Router */
   function goTo(screen){
     if (screen !== 'analysis') pendingAssessmentSubmission = false;
+    stopAssessmentPolling();
     hide($('homePage')); hide($('loginCard')); hide($('signupCard'));
     hide($('analysisCard')); hide($('libraryPage')); hide($('profilePage'));
     hide($('reportViewPage')); hide($('forgotCard')); hide($('resetCard'));
@@ -4131,6 +4174,30 @@
   /* Profile */
   let currentProfileData = {};
 
+  function renderDashboardAssessment(items){
+    const progress = assessmentProgress(items);
+    const done = progress.filter(entry => entry.item && entry.status === 'complete').length;
+    $('dbTests').textContent = `${done}/5`;
+    progress.forEach(({test,item,status}) => {
+      const best = $(`dbBest${test.n}`);
+      const rowStatus = $(`dbStatus${test.n}`);
+      if (item && status === 'pending') {
+        best.textContent = '⏳';
+        rowStatus.textContent = '⏳ READING YOUR CLIP…';
+      } else if (item && status === 'failed') {
+        best.textContent = '⚠';
+        rowStatus.textContent = "⚠ COULDN'T READ THAT CLIP — TAP TO RE-FILM";
+      } else if (item) {
+        best.textContent = '✓';
+        rowStatus.textContent = `✓ DONE · ${shortAnalysisDate(item)}`;
+      } else {
+        best.textContent = '—';
+        rowStatus.textContent = 'Not Started';
+      }
+    });
+    updateAssessmentPolling(items);
+  }
+
   async function loadDashboard(){
     $('dashName').textContent = '—';
     $('dashPosition').textContent = '—';
@@ -4160,15 +4227,7 @@
       const res = await api('/api/analyses');
       if (!res.ok) throw new Error(res.error || 'Could not load analyses');
       const items = Array.isArray(res.items) ? res.items : [];
-      const progress = assessmentProgress(items);
-      const done = progress.filter(entry => entry.item).length;
-      $('dbTests').textContent = `${done}/5`;
-      progress.forEach(({test,item}) => {
-        if (item) {
-          $(`dbBest${test.n}`).textContent = '✓';
-          $(`dbStatus${test.n}`).textContent = `Done · ${shortAnalysisDate(item)}`;
-        }
-      });
+      renderDashboardAssessment(items);
       if (!items.length) return;
 
       const rows = items.slice(0, 3).map(item => {
@@ -4198,6 +4257,7 @@
       recentEl.innerHTML = rows.join('');
       clipsEl.textContent = String(items.length);
     } catch {
+      stopAssessmentPolling();
       clipsEl.textContent = '—';
       $('dbTests').textContent = '0/5';
       TESTS.forEach(test => {

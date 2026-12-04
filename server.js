@@ -168,6 +168,8 @@ async function initDB() {
         public_id TEXT,
         skill TEXT,
         assessment_submission BOOLEAN NOT NULL DEFAULT FALSE,
+        analysis_status TEXT NOT NULL DEFAULT 'complete',
+        analysis_error TEXT,
         raw JSONB DEFAULT '{}',
         created_at BIGINT DEFAULT (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT
       )`,
@@ -234,6 +236,8 @@ async function initDB() {
     await addCol('analyses', 'public_id', 'TEXT');
     await addCol('analyses', 'skill', 'TEXT');
     await addCol('analyses', 'assessment_submission', 'BOOLEAN NOT NULL DEFAULT FALSE');
+    await addCol('analyses', 'analysis_status', "TEXT NOT NULL DEFAULT 'complete'");
+    await addCol('analyses', 'analysis_error', 'TEXT');
     await addCol('analyses', 'raw', "JSONB DEFAULT '{}'");
     await addCol('player_stats', 'monthly_activity', "JSONB DEFAULT '{}'");
     await addCol('skill_reminders', 'drill', 'TEXT');
@@ -374,6 +378,7 @@ async function getAnalysesByUser(userId) {
     youtubeRecommendations: r.youtube_recommendations,
     video_url: r.video_url, public_id: r.public_id, skill: r.skill,
     assessmentSubmission: r.assessment_submission,
+    analysis_status: r.analysis_status || 'complete',
     raw: r.raw, created_at: r.created_at instanceof Date ? r.created_at.getTime() : Number(r.created_at) || Date.now(),
   }));
 }
@@ -393,6 +398,7 @@ async function getAnalysisById(userId, analysisId) {
     youtubeRecommendations: r.youtube_recommendations,
     video_url: r.video_url, public_id: r.public_id, skill: r.skill,
     assessmentSubmission: r.assessment_submission,
+    analysis_status: r.analysis_status || 'complete',
     raw: r.raw, created_at: r.created_at instanceof Date ? r.created_at.getTime() : Number(r.created_at) || Date.now(),
   };
 }
@@ -401,21 +407,25 @@ async function insertAnalysis(userId, item) {
   const doInsert = () => pool.query(
     `INSERT INTO analyses (id, user_id, candidate_name, video_type, skill_focus, secondary_skills,
        session_summary, current_level, technical_analysis, improvement_tips, common_mistakes,
-       practice_progression, youtube_recommendations, video_url, public_id, skill, assessment_submission, raw)
-     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+       practice_progression, youtube_recommendations, video_url, public_id, skill, assessment_submission,
+       analysis_status, analysis_error, raw)
+     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
     [item.id, userId, item.candidateName, item.videoType || 'training', item.skillFocus,
      JSON.stringify(item.secondarySkills || []), item.sessionSummary, item.currentLevel,
      JSON.stringify(item.technicalAnalysis || {}), JSON.stringify(item.improvementTips || []),
      JSON.stringify(item.commonMistakesForPosition || []), JSON.stringify(item.practiceProgression || []),
      JSON.stringify(item.youtubeRecommendations || []), item.video_url || null, item.public_id || null,
-     item.skill || null, item.assessmentSubmission === true, JSON.stringify(item.raw || {})]
+     item.skill || null, item.assessmentSubmission === true, item.analysisStatus || 'complete',
+     item.analysisError || null, JSON.stringify(item.raw || {})]
   );
 
   try {
     await doInsert();
-    updatePlayerStats(userId, item).catch(e =>
-      console.error('[BK] updatePlayerStats failed:', e.message)
-    );
+    if (item.analysisStatus !== 'pending') {
+      updatePlayerStats(userId, item).catch(e =>
+        console.error('[BK] updatePlayerStats failed:', e.message)
+      );
+    }
   } catch (e) {
     console.error('[BK] insertAnalysis first attempt failed:', e.message);
     if (e.message.includes('does not exist') || e.message.includes('undefined column') || e.message.includes('not-null constraint') || e.message.includes('violates not')) {
@@ -428,7 +438,8 @@ async function insertAnalysis(userId, item) {
           technical_analysis JSONB DEFAULT '{}', improvement_tips JSONB DEFAULT '[]',
           common_mistakes JSONB DEFAULT '[]', practice_progression JSONB DEFAULT '[]',
           youtube_recommendations JSONB DEFAULT '[]', video_url TEXT, public_id TEXT,
-          skill TEXT, assessment_submission BOOLEAN NOT NULL DEFAULT FALSE, raw JSONB DEFAULT '{}',
+          skill TEXT, assessment_submission BOOLEAN NOT NULL DEFAULT FALSE,
+          analysis_status TEXT NOT NULL DEFAULT 'complete', analysis_error TEXT, raw JSONB DEFAULT '{}',
           created_at BIGINT DEFAULT (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT
         )`);
         const addCol = async (col, type) => {
@@ -442,14 +453,18 @@ async function insertAnalysis(userId, item) {
         await addCol('youtube_recommendations', "JSONB DEFAULT '[]'"); await addCol('video_url', 'TEXT');
         await addCol('public_id', 'TEXT'); await addCol('skill', 'TEXT');
         await addCol('assessment_submission', 'BOOLEAN NOT NULL DEFAULT FALSE');
+        await addCol('analysis_status', "TEXT NOT NULL DEFAULT 'complete'");
+        await addCol('analysis_error', 'TEXT');
         await addCol('raw', "JSONB DEFAULT '{}'");
         // Fix legacy NOT NULL constraints
         try { await pool.query(`ALTER TABLE analyses ALTER COLUMN analysis_data DROP NOT NULL`); } catch {}
         try { await pool.query(`ALTER TABLE analyses ALTER COLUMN analysis_data SET DEFAULT '{}'::jsonb`); } catch {}
         await doInsert();
-        updatePlayerStats(userId, item).catch(e =>
-          console.error('[BK] updatePlayerStats failed:', e.message)
-        );
+        if (item.analysisStatus !== 'pending') {
+          updatePlayerStats(userId, item).catch(e =>
+            console.error('[BK] updatePlayerStats failed:', e.message)
+          );
+        }
         console.log('[BK] Retry succeeded after table fix');
       } catch (retryErr) {
         console.error('[BK] insertAnalysis retry also failed:', retryErr.message);
@@ -458,6 +473,80 @@ async function insertAnalysis(userId, item) {
     } else {
       throw e;
     }
+  }
+}
+
+async function buildTrainingAnalysisItem({ id, createdAt, currentUser, profile, videoUrl, videoData, publicId, requestedFocus, assessmentSubmission }) {
+  const result = await runTextAnalysisForTraining({
+    profile,
+    user: currentUser || {},
+    videoUrl,
+    videoData,
+    skill: requestedFocus || profile.skill || null,
+  });
+
+  const candidateName = profile.name?.trim() || currentUser?.name?.trim() || 'Player';
+  return {
+    id: id || uuidv4(),
+    candidateName,
+    videoType: 'training',
+    skillFocus: result.skillFocus,
+    secondarySkills: result.secondarySkills,
+    sessionSummary: result.sessionSummary,
+    currentLevel: result.currentLevel,
+    sessionSnapshot: result.sessionSnapshot,
+    technicalAnalysis: result.technicalAnalysis,
+    improvementTips: result.improvementTips,
+    commonMistakesForPosition: result.commonMistakesForPosition,
+    practiceProgression: result.practiceProgression,
+    trendVsLastSessions: result.trendVsLastSessions,
+    nextSessionPlan: result.nextSessionPlan,
+    youtubeRecommendations: result.youtubeRecommendations,
+    video_url: videoUrl,
+    public_id: publicId || null,
+    skill: requestedFocus || profile.skill || null,
+    assessmentSubmission: assessmentSubmission === true,
+    analysisStatus: 'complete',
+    analysisError: null,
+    raw: result.raw,
+    created_at: createdAt ?? Date.now(),
+  };
+}
+
+async function updateCompletedAnalysis(userId, item) {
+  const { rowCount } = await pool.query(
+    `UPDATE analyses SET candidate_name = $3, video_type = $4, skill_focus = $5, secondary_skills = $6::jsonb,
+       session_summary = $7, current_level = $8, technical_analysis = $9::jsonb, improvement_tips = $10::jsonb,
+       common_mistakes = $11::jsonb, practice_progression = $12::jsonb, youtube_recommendations = $13::jsonb,
+       video_url = $14, public_id = $15, skill = $16, assessment_submission = TRUE,
+       analysis_status = 'complete', analysis_error = NULL, raw = $17::jsonb
+     WHERE id = $1 AND user_id = $2 AND analysis_status = 'pending'`,
+    [item.id, userId, item.candidateName, item.videoType, item.skillFocus,
+     JSON.stringify(item.secondarySkills || []), item.sessionSummary, item.currentLevel,
+     JSON.stringify(item.technicalAnalysis || {}), JSON.stringify(item.improvementTips || []),
+     JSON.stringify(item.commonMistakesForPosition || []), JSON.stringify(item.practiceProgression || []),
+     JSON.stringify(item.youtubeRecommendations || []), item.video_url || null, item.public_id || null,
+     item.skill || null, JSON.stringify(item.raw || {})]
+  );
+  if (!rowCount) throw new Error('Pending assessment row no longer exists.');
+}
+
+async function completeAssessmentAnalysis(userId, input) {
+  try {
+    const item = await buildTrainingAnalysisItem(input);
+    await updateCompletedAnalysis(userId, item);
+    await updatePlayerStats(userId, item);
+  } catch (error) {
+    try {
+      await pool.query(
+        `UPDATE analyses SET analysis_status = 'failed', analysis_error = $1
+         WHERE id = $2 AND user_id = $3 AND analysis_status = 'pending'`,
+        ['Analysis failed. Please re-film and try again.', input.id, userId]
+      );
+    } catch (statusError) {
+      console.error(`[BK] Could not mark assessment analysis ${input.id} failed:`, statusError.message);
+    }
+    console.error(`[BK] Assessment analysis ${input.id} failed:`, error);
   }
 }
 
@@ -1034,6 +1123,11 @@ app.post('/api/clip', auth, async (req, res) => {
 /* ==================================================================== */
 
 app.get('/api/analyses', auth, async (req, res) => {
+  await pool.query(
+    `UPDATE analyses SET analysis_status = 'failed', analysis_error = 'Analysis timed out. Please re-film and try again.'
+     WHERE user_id = $1 AND assessment_submission = TRUE AND analysis_status = 'pending' AND created_at < $2`,
+    [req.userId, Date.now() - (30 * 60 * 1000)]
+  );
   const items = await getAnalysesByUser(req.userId);
   const profile = await getProfile(req.userId);
   const user = await findUserById(req.userId);
@@ -1044,6 +1138,7 @@ app.get('/api/analyses', auth, async (req, res) => {
     videoUrl: item.video_url,
     publicId: item.public_id,
     skill: item.skill,
+    analysis_status: item.analysis_status || 'complete',
     createdAt: item.created_at,
     analysis: item.raw,
     skillFocus: item.skillFocus,
@@ -1081,6 +1176,7 @@ app.get('/api/analyses/:id', auth, async (req, res) => {
     videoUrl: item.video_url,
     publicId: item.public_id,
     skill: item.skill,
+    analysis_status: item.analysis_status || 'complete',
     createdAt: item.created_at,
     analysis: item.raw,
     skillFocus: item.skillFocus,
@@ -2024,40 +2120,48 @@ app.post('/api/analyze', auth, async (req, res) => {
 
     const profile = await getProfile(req.userId);
     const user = currentUser || {};
-
-    const result = await runTextAnalysisForTraining({
+    const input = {
+      currentUser: user,
       profile,
-      user,
       videoUrl,
       videoData,
-      skill: requestedFocus || profile.skill || null,
-    });
-
-    const candidateName = profile.name?.trim() || user?.name?.trim() || "Player";
-    const item = {
-      id: uuidv4(),
-      candidateName,
-      videoType: 'training',
-      skillFocus: result.skillFocus,
-      secondarySkills: result.secondarySkills,
-      sessionSummary: result.sessionSummary,
-      currentLevel: result.currentLevel,
-      sessionSnapshot: result.sessionSnapshot,
-      technicalAnalysis: result.technicalAnalysis,
-      improvementTips: result.improvementTips,
-      commonMistakesForPosition: result.commonMistakesForPosition,
-      practiceProgression: result.practiceProgression,
-      trendVsLastSessions: result.trendVsLastSessions,
-      nextSessionPlan: result.nextSessionPlan,
-      youtubeRecommendations: result.youtubeRecommendations,
-      video_url: videoUrl,
-      public_id: publicId || null,
-      skill: requestedFocus || profile.skill || null,
+      publicId,
+      requestedFocus,
       assessmentSubmission,
-      raw: result.raw,
-      created_at: Date.now(),
     };
 
+    if (assessmentSubmission) {
+      input.id = uuidv4();
+      input.createdAt = Date.now();
+      const pendingItem = {
+        id: input.id,
+        candidateName: profile.name?.trim() || user?.name?.trim() || 'Player',
+        videoType: 'training',
+        skillFocus: requestedFocus || profile.skill || 'Training session',
+        secondarySkills: [],
+        sessionSummary: null,
+        currentLevel: null,
+        technicalAnalysis: {},
+        improvementTips: [],
+        commonMistakesForPosition: [],
+        practiceProgression: [],
+        youtubeRecommendations: [],
+        video_url: videoUrl,
+        public_id: publicId || null,
+        skill: requestedFocus || profile.skill || null,
+        assessmentSubmission: true,
+        analysisStatus: 'pending',
+        analysisError: null,
+        raw: {},
+        created_at: input.createdAt,
+      };
+      await insertAnalysis(req.userId, pendingItem);
+      res.status(202).json({ ok: true, id: input.id, analysis_status: 'pending' });
+      setImmediate(() => { void completeAssessmentAnalysis(req.userId, input); });
+      return;
+    }
+
+    const item = await buildTrainingAnalysisItem(input);
     await insertAnalysis(req.userId, item);
 
     console.log(`[BK] Analysis complete for user ${req.userId} - Skill: ${item.skillFocus}, Level: ${item.currentLevel}`);
@@ -2078,7 +2182,7 @@ app.post('/api/analyze', auth, async (req, res) => {
       skill: item.skill,
       createdAt: item.created_at,
       summary: item.sessionSummary,
-      analysis: result.raw,
+      analysis: item.raw,
       skillFocus: item.skillFocus,
       secondarySkills: item.secondarySkills,
       sessionSummary: item.sessionSummary,
