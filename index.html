@@ -937,6 +937,12 @@
     .as-grade-rows{display:flex;flex-direction:column;margin:18px 0}
     .as-grade-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:2px dashed var(--line);font-family:'Space Mono',monospace;font-size:11px;font-weight:700}
     .as-grade-row:last-child{border-bottom:none}
+    .as-auth-eyebrow{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--accent);margin:0 0 6px;text-transform:uppercase}
+    .as-auth-label{display:block;align-self:flex-start;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:0 0 -8px;text-transform:uppercase}
+    .as-auth-card input::placeholder{color:transparent}
+    a.as-auth-link{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;color:var(--accent);text-decoration:underline;text-transform:uppercase;cursor:pointer}
+    button.as-auth-link{background:transparent!important;color:var(--accent)!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:0!important;padding:0!important;font-family:'Space Mono',monospace!important;font-size:10px!important;font-weight:700!important;text-transform:uppercase;cursor:pointer}
+    button.as-auth-link:hover{box-shadow:none!important;text-decoration:underline}
   </style>
 
   <section class="container hide" id="homePage" style="padding:40px 20px">
@@ -1302,18 +1308,21 @@
   </section>
 
   <!-- =========== LOGIN PAGE =========== -->
-  <section class="card container hide" id="loginCard" style="max-width:500px">
-    <h3>Welcome Back</h3>
-    <p class="muted">Login to access your training analysis</p>
+  <section class="card container hide as-auth-card" id="loginCard" style="max-width:500px">
+    <p class="as-auth-eyebrow">BALL KNOWLEDGE</p>
+    <h2 class="as-heading">WELCOME BACK.</h2>
+    <p class="as-intro">Pick up right where your level left off.</p>
     
     <div style="margin:24px 0">
       <div class="row" style="flex-direction:column;gap:12px">
+        <label class="as-auth-label" for="li_email">Email</label>
         <input id="li_email" type="email" placeholder="Email" style="width:100%">
+        <label class="as-auth-label" for="li_password">Password</label>
         <input id="li_password" type="password" placeholder="Password" style="width:100%">
       </div>
       <button id="loginBtn" class="block-btn" style="margin-top:16px">Login</button>
       <div style="text-align:right;margin-top:10px">
-        <a href="#" onclick="event.preventDefault();setHash('forgot');goTo('forgot')" style="color:var(--accent);font-size:13px;text-decoration:none">Forgot password?</a>
+        <a href="#" class="as-auth-link" onclick="event.preventDefault();setHash('forgot');goTo('forgot')">Forgot password?</a>
       </div>
     </div>
 
@@ -1321,26 +1330,31 @@
     
     <div style="text-align:center;margin-top:24px;padding-top:24px;border-top:1px solid var(--line)">
       <p class="muted" style="margin-bottom:12px">Don't have an account?</p>
-      <button onclick="setHash('signup'); goTo('signup')" style="background:transparent;border:1.5px solid var(--accent);color:var(--accent);padding:12px 32px">
+      <button class="as-auth-link" onclick="setHash('signup'); goTo('signup')">
         Create Account
       </button>
-      <p style="margin-top:16px"><a href="#" onclick="event.preventDefault();setHash('home');goTo('home')" style="color:var(--muted);font-size:13px;text-decoration:none">← Back to Home</a></p>
+      <p style="margin-top:16px"><a href="#" class="as-auth-link" onclick="event.preventDefault();setHash('home');goTo('home')">← Back to Home</a></p>
     </div>
   </section>
 
   <!-- =========== SIGNUP PAGE =========== -->
-  <section class="card container hide" id="signupCard" style="max-width:500px">
-    <h3>Create Your Account</h3>
-    <p class="muted">Start analyzing your game today</p>
+  <section class="card container hide as-auth-card" id="signupCard" style="max-width:500px">
+    <p class="as-auth-eyebrow">BALL KNOWLEDGE</p>
+    <h2 class="as-heading">PROVE YOUR LEVEL.</h2>
+    <p class="as-intro">Create your account. Take The Assessment. Get your grade.</p>
     
     <div style="margin:24px 0">
       <div class="row" style="flex-direction:column;gap:12px">
+        <label class="as-auth-label" for="su_name">Full name</label>
         <input id="su_name" type="text" placeholder="Full name" style="width:100%">
+        <label class="as-auth-label" for="su_email">Email</label>
         <input id="su_email" type="email" placeholder="Email" style="width:100%">
+        <label class="as-auth-label" for="su_password">Create password</label>
         <input id="su_password" type="password" placeholder="Create password" style="width:100%">
+        <label class="as-auth-label" for="su_password2">Confirm password</label>
         <input id="su_password2" type="password" placeholder="Confirm password" style="width:100%">
         <div style="width:100%">
-          <label for="su_dob" style="display:block;margin-bottom:6px;color:var(--muted);font-size:14px">Date of Birth</label>
+          <label class="as-auth-label" for="su_dob">Date of Birth</label>
           <input id="su_dob" type="date" style="width:100%">
         </div>
       </div>
@@ -1357,20 +1371,22 @@
     
     <div style="text-align:center;margin-top:24px;padding-top:24px;border-top:1px solid var(--line)">
       <p class="muted" style="margin-bottom:12px">Already have an account?</p>
-      <button onclick="setHash('login'); goTo('login')" style="background:transparent;border:1.5px solid var(--accent);color:var(--accent);padding:12px 32px">
+      <button class="as-auth-link" onclick="setHash('login'); goTo('login')">
         Login
       </button>
-      <p style="margin-top:16px"><a href="#" onclick="event.preventDefault();setHash('home');goTo('home')" style="color:var(--muted);font-size:13px;text-decoration:none">← Back to Home</a></p>
+      <p style="margin-top:16px"><a href="#" class="as-auth-link" onclick="event.preventDefault();setHash('home');goTo('home')">← Back to Home</a></p>
     </div>
   </section>
 
   <!-- =========== FORGOT PASSWORD =========== -->
-  <section class="card container hide" id="forgotCard" style="max-width:500px">
-    <h3>Reset Password</h3>
-    <p class="muted">Enter your email and we'll send you a 6-digit code</p>
+  <section class="card container hide as-auth-card" id="forgotCard" style="max-width:500px">
+    <p class="as-auth-eyebrow">BALL KNOWLEDGE</p>
+    <h2 class="as-heading">RESET YOUR PASSWORD.</h2>
+    <p class="as-intro">Enter your account email and we'll send the reset link.</p>
     
     <div style="margin:24px 0">
       <div class="row" style="flex-direction:column;gap:12px">
+        <label class="as-auth-label" for="fp_email">Email address</label>
         <input id="fp_email" type="email" placeholder="Email address" style="width:100%">
       </div>
       <button id="forgotBtn" class="block-btn" style="margin-top:16px">Send Reset Code</button>
@@ -1379,22 +1395,27 @@
     <p id="forgotMsg" class="muted" style="margin:16px 0"></p>
     
     <div style="text-align:center;margin-top:24px;padding-top:24px;border-top:1px solid var(--line)">
-      <button onclick="setHash('login'); goTo('login')" style="background:transparent;border:1.5px solid var(--accent);color:var(--accent);padding:12px 32px">
+      <button class="as-auth-link" onclick="setHash('login'); goTo('login')">
         Back to Login
       </button>
     </div>
   </section>
 
   <!-- =========== RESET PASSWORD (enter code + new password) =========== -->
-  <section class="card container hide" id="resetCard" style="max-width:500px">
-    <h3>Enter Reset Code</h3>
-    <p class="muted">Check your email for the 6-digit code</p>
+  <section class="card container hide as-auth-card" id="resetCard" style="max-width:500px">
+    <p class="as-auth-eyebrow">BALL KNOWLEDGE</p>
+    <h2 class="as-heading">SET A NEW PASSWORD.</h2>
+    <p class="as-intro">Check your email for the 6-digit code</p>
     
     <div style="margin:24px 0">
       <div class="row" style="flex-direction:column;gap:12px">
+        <label class="as-auth-label" for="rp_email">Email address</label>
         <input id="rp_email" type="email" placeholder="Email address" style="width:100%" readonly>
+        <label class="as-auth-label" for="rp_code">6-digit code</label>
         <input id="rp_code" type="text" placeholder="6-digit code" maxlength="6" style="width:100%;text-align:center;font-size:24px;letter-spacing:8px;font-weight:700">
+        <label class="as-auth-label" for="rp_password">New password</label>
         <input id="rp_password" type="password" placeholder="New password" style="width:100%">
+        <label class="as-auth-label" for="rp_password2">Confirm new password</label>
         <input id="rp_password2" type="password" placeholder="Confirm new password" style="width:100%">
       </div>
       <button id="resetBtn" class="block-btn" style="margin-top:16px">Reset Password</button>
@@ -1403,7 +1424,7 @@
     <p id="resetMsg" class="muted" style="margin:16px 0"></p>
     
     <div style="text-align:center;margin-top:24px;padding-top:24px;border-top:1px solid var(--line)">
-      <button onclick="setHash('forgot'); goTo('forgot')" style="background:transparent;border:1.5px solid var(--accent);color:var(--accent);padding:12px 32px">
+      <button class="as-auth-link" onclick="setHash('forgot'); goTo('forgot')">
         Resend Code
       </button>
     </div>
