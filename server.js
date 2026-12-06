@@ -868,29 +868,27 @@ async function sendWelcomeEmail(userName, userEmail) {
       to: userEmail,
       subject: 'Welcome to Ball Knowledge!',
       html: `
-        <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;background:#0a0a0a;color:#ffffff;border-radius:16px;overflow:hidden">
-          <div style="background:linear-gradient(135deg,#00ff95,#19d3ff);padding:40px 32px;text-align:center">
-            <h1 style="margin:0;font-size:28px;color:#0a0a0a">⚽ Ball Knowledge</h1>
-            <p style="margin:8px 0 0;color:#0a0a0a;font-size:16px;opacity:0.8">Personal Soccer Training Analysis</p>
-          </div>
-          <div style="padding:32px">
-            <h2 style="margin:0 0 16px;color:#00ff95;font-size:22px">Welcome, ${userName}!</h2>
-            <p style="color:#cccccc;font-size:16px;line-height:1.7;margin:0 0 24px">
-              Thank you for joining Ball Knowledge. You're all set to start analyzing your soccer training with AI-powered coaching feedback.
-            </p>
-            <p style="color:#cccccc;font-size:16px;line-height:1.7;margin:0 0 24px">
-              Upload a training video and our Gemini AI will watch the full clip, break down your technique, and give you personalized tips to improve your game.
-            </p>
-            <div style="text-align:center;margin:32px 0">
-              <a href="https://ballknowledge.up.railway.app" style="background:linear-gradient(135deg,#00ff95,#19d3ff);color:#0a0a0a;text-decoration:none;padding:14px 40px;border-radius:12px;font-weight:700;font-size:16px;display:inline-block">
-                Start Analyzing
-              </a>
-            </div>
-            <p style="color:#666666;font-size:13px;text-align:center;margin:24px 0 0;border-top:1px solid #222;padding-top:20px">
-              Analyze. Improve. Dominate.
-            </p>
-          </div>
-        </div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#fdf3e3;font-family:'Space Grotesk',Arial,sans-serif;color:#141414">
+          <tr><td align="center" style="padding:24px 12px">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:3px solid #141414;box-shadow:6px 6px 0 #141414">
+              <tr><td align="center" style="background-color:#ffdc58;border-bottom:3px solid #141414;padding:32px 24px">
+                <p style="margin:0 0 8px;font-family:'Space Mono',ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#141414">BALL KNOWLEDGE</p>
+                <h1 style="margin:0;font-family:'Archivo Black','Arial Black',sans-serif;font-size:28px;line-height:1.1;letter-spacing:-1px;text-transform:uppercase;color:#141414">Welcome, ${userName}!</h1>
+                <p style="margin:10px 0 0;font-size:15px;color:#141414">Personal Soccer Training Analysis</p>
+              </td></tr>
+              <tr><td style="padding:28px 24px;font-size:16px;line-height:1.7;color:#141414">
+                <p style="margin:0 0 20px">Thank you for joining Ball Knowledge. You're all set to start analyzing your soccer training with AI-powered coaching feedback.</p>
+                <p style="margin:0 0 24px">Upload a training video and our Gemini AI will watch the full clip, break down your technique, and give you personalized tips to improve your game.</p>
+                <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:28px auto">
+                  <tr><td align="center" bgcolor="#ffdc58" style="border:3px solid #141414;box-shadow:4px 4px 0 #141414;padding:13px 28px">
+                    <a href="https://ballknowledge.up.railway.app" style="display:inline-block;font-family:'Archivo Black','Arial Black',sans-serif;font-size:15px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#141414;text-decoration:none">Start Analyzing</a>
+                  </td></tr>
+                </table>
+                <p style="margin:24px 0 0;border-top:2px solid #141414;padding-top:18px;text-align:center;font-family:'Space Mono',ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#5c5546">Analyze. Improve. Dominate.</p>
+              </td></tr>
+            </table>
+          </td></tr>
+        </table>
       `,
     });
     console.log(`[BK] Welcome email sent to ${userEmail}`);
@@ -988,17 +986,23 @@ app.post('/api/forgot-password', async (req, res) => {
         to: user.email,
         subject: 'Your Ball Knowledge Password Reset Code',
         html: `
-          <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;background:#0a0a0a;color:#ffffff;border-radius:16px;overflow:hidden">
-            <div style="background:linear-gradient(135deg,#00ff95,#19d3ff);padding:32px;text-align:center">
-              <h1 style="margin:0;font-size:24px;color:#0a0a0a">⚽ Ball Knowledge</h1>
-            </div>
-            <div style="padding:32px;text-align:center">
-              <h2 style="margin:0 0 12px;color:#ffffff">Password Reset</h2>
-              <p style="color:#cccccc;font-size:15px;line-height:1.6">Use this code to reset your password. It expires in 15 minutes.</p>
-              <div style="background:#141B2D;border:2px solid #00ff95;border-radius:12px;padding:20px;margin:24px 0;font-size:36px;font-weight:800;letter-spacing:8px;color:#00ff95">${code}</div>
-              <p style="color:#666;font-size:13px">If you didn't request this, you can ignore this email.</p>
-            </div>
-          </div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#fdf3e3;font-family:'Space Grotesk',Arial,sans-serif;color:#141414">
+            <tr><td align="center" style="padding:24px 12px">
+              <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:3px solid #141414;box-shadow:6px 6px 0 #141414">
+                <tr><td align="center" style="background-color:#ffdc58;border-bottom:3px solid #141414;padding:30px 24px">
+                  <p style="margin:0 0 8px;font-family:'Space Mono',ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#141414">BALL KNOWLEDGE</p>
+                  <h1 style="margin:0;font-family:'Archivo Black','Arial Black',sans-serif;font-size:24px;line-height:1.1;letter-spacing:-.5px;text-transform:uppercase;color:#141414">Password Reset</h1>
+                </td></tr>
+                <tr><td align="center" style="padding:28px 24px;font-size:15px;line-height:1.6;color:#141414">
+                  <p style="margin:0 0 22px">Use this code to reset your password. It expires in 15 minutes.</p>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px">
+                    <tr><td align="center" bgcolor="#ffdc58" style="border:3px solid #141414;box-shadow:5px 5px 0 #141414;padding:20px 12px;font-family:'Space Mono',ui-monospace,monospace;font-size:36px;font-weight:700;letter-spacing:8px;color:#141414">${code}</td></tr>
+                  </table>
+                  <p style="margin:0;font-size:13px;color:#5c5546">If you didn't request this, you can ignore this email.</p>
+                </td></tr>
+              </table>
+            </td></tr>
+          </table>
         `,
       });
       console.log(`[BK] Password reset code sent to ${user.email}`);
@@ -2523,69 +2527,67 @@ app.post('/api/player-report/email', auth, async (req, res) => {
     const priorityFixes = Array.isArray(latestRaw.improvementTips) ? latestRaw.improvementTips.slice(0, 3) : [];
     const priorityRowsHtml = priorityFixes.length
       ? priorityFixes.map((tip) => `
-          <tr style="border-bottom:1px solid #1e2a3a">
-            <td style="padding:10px 12px;color:#ffcc00;font-weight:700">${tip.priority || '-'}</td>
-            <td style="padding:10px 12px;color:#e6e6e6">${tip.tip || '-'}</td>
-            <td style="padding:10px 12px;color:#aaaaaa">${tip.why || '-'}</td>
-            <td style="padding:10px 12px;color:#88d8ff">${tip.how || '-'}</td>
+          <tr style="border-bottom:2px solid #141414">
+            <td style="padding:10px 12px;background-color:#ffdc58;color:#141414;font-family:'Space Mono',ui-monospace,monospace;font-size:11px;font-weight:700;text-transform:uppercase">${tip.priority || '-'}</td>
+            <td style="padding:10px 12px;color:#141414">${tip.tip || '-'}</td>
+            <td style="padding:10px 12px;color:#5c5546">${tip.why || '-'}</td>
+            <td style="padding:10px 12px;color:#2563eb">${tip.how || '-'}</td>
           </tr>`).join('')
-      : `<tr><td colspan="4" style="padding:14px;color:#666;text-align:center">No priority fixes yet. Upload your next session to unlock this.</td></tr>`;
+      : `<tr><td colspan="4" style="padding:14px;color:#5c5546;text-align:center">No priority fixes yet. Upload your next session to unlock this.</td></tr>`;
 
     const trendItems = Array.isArray(latestRaw.trendVsLastSessions) ? latestRaw.trendVsLastSessions.slice(0, 3) : [];
     const trendRowsHtml = trendItems.length
       ? trendItems.map((t) => {
           const tr = String(t.trend || 'flat').toLowerCase();
           const icon = tr.includes('improv') ? '▲' : (tr.includes('declin') ? '▼' : '►');
-          const color = tr.includes('improv') ? '#00ff95' : (tr.includes('declin') ? '#ff6b6b' : '#cccccc');
-          return `<div style="display:flex;justify-content:space-between;gap:10px;background:#111827;border:1px solid #1e2a3a;border-radius:10px;padding:10px 12px;margin-top:8px">
-            <div>
-              <div style="color:#ffffff;font-weight:600;font-size:14px">${t.metric || 'Metric'}</div>
-              <div style="color:#888;font-size:12px">${t.note || ''}</div>
-            </div>
-            <div style="color:${color};font-weight:700;font-size:13px">${icon} ${t.trend || 'flat'}</div>
-          </div>`;
+          const color = tr.includes('improv') ? '#6bcb77' : (tr.includes('declin') ? '#ff6b9d' : '#4d96ff');
+          return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;background-color:#ffffff;border:2px solid #141414">
+            <tr><td style="padding:10px 12px">
+              <div style="color:#141414;font-weight:700;font-size:14px">${t.metric || 'Metric'}</div>
+              <div style="color:#5c5546;font-size:12px;margin-top:4px">${t.note || ''}</div>
+            </td><td align="right" style="padding:10px 12px;color:${color};font-family:'Space Mono',ui-monospace,monospace;font-weight:700;font-size:12px;text-transform:uppercase;white-space:nowrap">${icon} ${t.trend || 'flat'}</td></tr>
+          </table>`;
         }).join('')
-      : `<div style="color:#888;font-size:13px">Trend data appears after multiple analyzed sessions.</div>`;
+      : `<div style="color:#5c5546;font-size:13px">Trend data appears after multiple analyzed sessions.</div>`;
 
     const nextSessionPlan = Array.isArray(latestRaw.nextSessionPlan) ? latestRaw.nextSessionPlan.slice(0, 3) : [];
     const nextPlanHtml = nextSessionPlan.length
       ? nextSessionPlan.map((s) => `
-          <div style="display:grid;grid-template-columns:130px 1fr;gap:10px;background:#111827;border:1px solid #1e2a3a;border-radius:10px;padding:10px 12px;margin-top:8px">
-            <div>
-              <div style="color:#00ff95;font-weight:700;font-size:13px">${s.block || 'Block'}</div>
-              <div style="color:#888;font-size:12px">${s.duration || ''}</div>
-            </div>
-            <div style="color:#e6e6e6;font-size:13px;line-height:1.5">${s.focus || s.drill || 'Training focus'}</div>
-          </div>`).join('')
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;background-color:#ffffff;border:2px solid #141414">
+            <tr><td valign="top" style="width:130px;padding:10px 12px;border-right:2px solid #141414">
+              <div style="color:#141414;font-family:'Space Mono',ui-monospace,monospace;font-weight:700;font-size:12px;text-transform:uppercase">${s.block || 'Block'}</div>
+              <div style="color:#5c5546;font-size:12px;margin-top:4px">${s.duration || ''}</div>
+            </td><td valign="top" style="padding:10px 12px;color:#141414;font-size:13px;line-height:1.5">${s.focus || s.drill || 'Training focus'}</td></tr>
+          </table>`).join('')
       : `
-        <div style="display:grid;gap:8px">
-          <div style="background:#111827;border:1px solid #1e2a3a;border-radius:10px;padding:10px 12px;color:#e6e6e6"><strong>Warm-up (5 min):</strong> ball mastery + mobility</div>
-          <div style="background:#111827;border:1px solid #1e2a3a;border-radius:10px;padding:10px 12px;color:#e6e6e6"><strong>Main block (12 min):</strong> repeat your top priority correction drill</div>
-          <div style="background:#111827;border:1px solid #1e2a3a;border-radius:10px;padding:10px 12px;color:#e6e6e6"><strong>Finisher (5 min):</strong> quality reps under pressure</div>
-        </div>`;
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;border:2px solid #141414">
+          <tr><td style="padding:10px 12px;border-bottom:2px solid #141414;color:#141414"><strong>Warm-up (5 min):</strong> ball mastery + mobility</td></tr>
+          <tr><td style="padding:10px 12px;border-bottom:2px solid #141414;color:#141414"><strong>Main block (12 min):</strong> repeat your top priority correction drill</td></tr>
+          <tr><td style="padding:10px 12px;color:#141414"><strong>Finisher (5 min):</strong> quality reps under pressure</td></tr>
+        </table>`;
 
     const recommendedVideos = Array.isArray(latestRaw.youtubeRecommendations) ? latestRaw.youtubeRecommendations.slice(0, 3) : [];
     const videoRowsHtml = recommendedVideos.length
       ? recommendedVideos.map((y) => `
-          <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(y.title || 'soccer training')}" style="display:block;text-decoration:none;background:#111827;border:1px solid #1e2a3a;border-radius:10px;padding:10px 12px;margin-top:8px">
-            <div style="color:#19d3ff;font-weight:700;font-size:14px">▶ ${y.title || 'Soccer training video'}</div>
-            <div style="color:#888;font-size:12px;margin-top:4px">Channel: ${y.coach || 'Recommended Coach'}</div>
-            <div style="color:#d1d5db;font-size:12px;margin-top:4px;line-height:1.5">${y.why || 'Matches your current focus and should improve execution quality.'}</div>
+          <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(y.title || 'soccer training')}" style="display:block;text-decoration:none;background-color:#ffffff;color:#141414;border:2px solid #141414;padding:10px 12px;margin-top:8px">
+            <div style="color:#4d96ff;font-weight:700;font-size:14px">▶ ${y.title || 'Soccer training video'}</div>
+            <div style="color:#5c5546;font-size:12px;margin-top:4px">Channel: ${y.coach || 'Recommended Coach'}</div>
+            <div style="color:#141414;font-size:12px;margin-top:4px;line-height:1.5">${y.why || 'Matches your current focus and should improve execution quality.'}</div>
           </a>`).join('')
-      : `<div style="color:#888;font-size:13px">Upload your next session to unlock targeted video recommendations.</div>`;
+      : `<div style="color:#5c5546;font-size:13px">Upload your next session to unlock targeted video recommendations.</div>`;
 
     const skillRowsHtml = topSkills.length > 0
       ? topSkills.map((s, i) => `
-          <tr style="border-bottom:1px solid #1e2a3a">
-            <td style="padding:12px 16px;color:#cccccc;font-size:15px">${i + 1}. ${s.skill}</td>
+          <tr style="border-bottom:1px solid #141414">
+            <td style="padding:12px 16px;color:#141414;font-size:15px">${i + 1}. ${s.skill}</td>
             <td style="padding:12px 16px;text-align:center">
-              <span style="background:#0d1f2d;color:#00ff95;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:700">${s.count} session${s.count !== 1 ? 's' : ''}</span>
+              <span style="background-color:#ffdc58;color:#141414;border:2px solid #141414;padding:3px 10px;font-family:'Space Mono',ui-monospace,monospace;font-size:11px;font-weight:700">${s.count} session${s.count !== 1 ? 's' : ''}</span>
             </td>
             <td style="padding:12px 16px;text-align:center">
-              <span style="color:${s.level === 'Advanced' ? '#00ff95' : s.level === 'Intermediate' ? '#19d3ff' : '#ffcc00'};font-size:13px;font-weight:600">${s.level}</span>
+              <span style="color:${s.level === 'Advanced' ? '#ffdc58' : s.level === 'Intermediate' ? '#4d96ff' : '#ffdc58'};font-size:13px;font-weight:600">${s.level}</span>
             </td>
           </tr>`).join('')
-      : `<tr><td colspan="3" style="padding:16px;color:#666;text-align:center">No sessions recorded yet.</td></tr>`;
+      : `<tr><td colspan="3" style="padding:16px;color:#5c5546;text-align:center">No sessions recorded yet.</td></tr>`;
 
     const last3Months = Object.entries(monthlyActivity)
       .sort((a, b) => (a[0] < b[0] ? -1 : 1))
@@ -2595,80 +2597,75 @@ app.post('/api/player-report/email', auth, async (req, res) => {
       const [yr, mo] = mk.split('-');
       const label = `${monthNames[parseInt(mo, 10) - 1]} ${yr}`;
       return `
-        <tr style="border-bottom:1px solid #1e2a3a">
-          <td style="padding:10px 16px;color:#cccccc;font-size:14px">${label}</td>
-          <td style="padding:10px 16px;text-align:center;color:#19d3ff;font-weight:700">${data.sessions}</td>
-          <td style="padding:10px 16px;color:#888;font-size:13px">${(data.skills || []).slice(0, 3).join(', ') || '—'}</td>
+        <tr style="border-bottom:1px solid #141414">
+          <td style="padding:10px 16px;color:#141414;font-size:14px">${label}</td>
+          <td style="padding:10px 16px;text-align:center;color:#4d96ff;font-weight:700">${data.sessions}</td>
+          <td style="padding:10px 16px;color:#5c5546;font-size:13px">${(data.skills || []).slice(0, 3).join(', ') || '—'}</td>
         </tr>`;
     }).join('');
 
     const html = `
-      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:620px;margin:0 auto;background:#0a0f1a;color:#ffffff;border-radius:16px;overflow:hidden">
-        <div style="background:linear-gradient(135deg,#00ff95,#19d3ff);padding:36px 32px;text-align:center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#fdf3e3;font-family:'Space Grotesk',Arial,sans-serif;color:#141414">
+        <tr><td align="center" style="padding:24px 12px">
+        <div style="font-family:'Space Grotesk',Arial,sans-serif;max-width:620px;margin:0 auto;background-color:#ffffff;color:#141414;border:3px solid #141414;box-shadow:6px 6px 0 #141414">
+        <div style="background-color:#ffdc58;padding:28px 24px;text-align:center;border-bottom:3px solid #141414">
           <div style="font-size:32px;margin-bottom:6px">⚽</div>
-          <h1 style="margin:0;font-size:24px;color:#0a0a0a;font-weight:800">Ball Knowledge</h1>
-          <p style="margin:6px 0 0;color:#0a0a0a;font-size:15px;opacity:0.75">${reportMonthLabel} Training Report</p>
+          <p style="margin:0 0 8px;font-family:'Space Mono',ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#141414">BALL KNOWLEDGE</p>
+          <h1 style="margin:0;font-family:'Archivo Black','Arial Black',sans-serif;font-size:24px;line-height:1.1;letter-spacing:-.5px;text-transform:uppercase;color:#141414;font-weight:800">${reportMonthLabel} Training Report</h1>
         </div>
         <div style="padding:28px 32px 0">
-          <h2 style="margin:0 0 8px;color:#00ff95;font-size:20px">Hey ${playerName},</h2>
-          <p style="color:#aaaaaa;font-size:15px;line-height:1.7;margin:0">Here's your Ball Knowledge training summary. Keep up the work on the pitch!</p>
+          <h2 style="margin:0 0 8px;color:#141414;font-family:'Archivo Black','Arial Black',sans-serif;font-size:20px;text-transform:uppercase">Hey ${playerName},</h2>
+          <p style="color:#5c5546;font-size:15px;line-height:1.7;margin:0">Here's your Ball Knowledge training summary. Keep up the work on the pitch!</p>
         </div>
         <div style="padding:24px 32px">
-          <div style="background:#111827;border-radius:12px;padding:20px;text-align:center;display:flex">
-            <div style="flex:1;border-right:1px solid #1e2a3a;padding-right:16px">
-              <div style="font-size:36px;font-weight:800;color:#00ff95">${currentMonthData.sessions}</div>
-              <div style="color:#888;font-size:13px;margin-top:4px">Sessions This Month</div>
-            </div>
-            <div style="flex:1;border-right:1px solid #1e2a3a;padding:0 16px">
-              <div style="font-size:36px;font-weight:800;color:#19d3ff">${totalAnalyses}</div>
-              <div style="color:#888;font-size:13px;margin-top:4px">Total Sessions</div>
-            </div>
-            <div style="flex:1;padding-left:16px">
-              <div style="font-size:36px;font-weight:800;color:#ffcc00">${topSkills.length}</div>
-              <div style="color:#888;font-size:13px;margin-top:4px">Skills Practiced</div>
-            </div>
-          </div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;border:3px solid #141414;text-align:center">
+            <tr>
+              <td width="33%" style="padding:14px 8px;border-right:2px solid #141414"><div style="font-family:'Archivo Black','Arial Black',sans-serif;font-size:30px;font-weight:800;color:#141414">${currentMonthData.sessions}</div><div style="font-family:'Space Mono',ui-monospace,monospace;color:#5c5546;font-size:10px;font-weight:700;text-transform:uppercase;margin-top:4px">Sessions This Month</div></td>
+              <td width="34%" style="padding:14px 8px;border-right:2px solid #141414"><div style="font-family:'Archivo Black','Arial Black',sans-serif;font-size:30px;font-weight:800;color:#2563eb">${totalAnalyses}</div><div style="font-family:'Space Mono',ui-monospace,monospace;color:#5c5546;font-size:10px;font-weight:700;text-transform:uppercase;margin-top:4px">Total Sessions</div></td>
+              <td width="33%" style="padding:14px 8px"><div style="font-family:'Archivo Black','Arial Black',sans-serif;font-size:30px;font-weight:800;color:#141414">${topSkills.length}</div><div style="font-family:'Space Mono',ui-monospace,monospace;color:#5c5546;font-size:10px;font-weight:700;text-transform:uppercase;margin-top:4px">Skills Practiced</div></td>
+            </tr>
+          </table>
         </div>
         <div style="padding:0 32px 22px">
-          <h3 style="margin:0 0 12px;color:#ffffff;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Coach's Summary</h3>
-          <div style="background:#111827;border:1px solid #1e2a3a;border-radius:12px;padding:14px 16px;color:#d7d7d7;line-height:1.7;font-size:14px">
+          <h3 style="margin:0 0 12px;color:#141414;font-family:'Space Mono',ui-monospace,monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Coach's Summary</h3>
+          <div style="background-color:#fff6de;border:2px solid #141414;padding:14px 16px;color:#141414;line-height:1.7;font-size:14px">
             ${latestSummary}
           </div>
         </div>
         <div style="padding:0 32px 22px">
-          <h3 style="margin:0 0 12px;color:#ffffff;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Priority Fixes</h3>
-          <table style="width:100%;border-collapse:collapse;background:#111827;border-radius:12px;overflow:hidden">
+          <h3 style="margin:0 0 12px;color:#141414;font-family:'Space Mono',ui-monospace,monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Priority Fixes</h3>
+          <table role="presentation" style="width:100%;border-collapse:collapse;background-color:#ffffff;border:2px solid #141414">
             <thead>
-              <tr style="background:#0d1f2d">
-                <th style="padding:10px 12px;text-align:left;color:#888;font-size:12px;font-weight:600;text-transform:uppercase">Priority</th>
-                <th style="padding:10px 12px;text-align:left;color:#888;font-size:12px;font-weight:600;text-transform:uppercase">Fix</th>
-                <th style="padding:10px 12px;text-align:left;color:#888;font-size:12px;font-weight:600;text-transform:uppercase">Why</th>
-                <th style="padding:10px 12px;text-align:left;color:#888;font-size:12px;font-weight:600;text-transform:uppercase">Drill</th>
+              <tr style="background:#ffdc58">
+                <th style="padding:10px 12px;text-align:left;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase">Priority</th>
+                <th style="padding:10px 12px;text-align:left;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase">Fix</th>
+                <th style="padding:10px 12px;text-align:left;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase">Why</th>
+                <th style="padding:10px 12px;text-align:left;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase">Drill</th>
               </tr>
             </thead>
             <tbody>${priorityRowsHtml}</tbody>
           </table>
         </div>
         <div style="padding:0 32px 22px">
-          <h3 style="margin:0 0 12px;color:#ffffff;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Trend vs Last Sessions</h3>
+          <h3 style="margin:0 0 12px;color:#141414;font-family:'Space Mono',ui-monospace,monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Trend vs Last Sessions</h3>
           ${trendRowsHtml}
         </div>
         <div style="padding:0 32px 22px">
-          <h3 style="margin:0 0 12px;color:#ffffff;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Next Session Plan</h3>
+          <h3 style="margin:0 0 12px;color:#141414;font-family:'Space Mono',ui-monospace,monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Next Session Plan</h3>
           ${nextPlanHtml}
         </div>
         <div style="padding:0 32px 22px">
-          <h3 style="margin:0 0 12px;color:#ffffff;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Recommended Videos</h3>
+          <h3 style="margin:0 0 12px;color:#141414;font-family:'Space Mono',ui-monospace,monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Recommended Videos</h3>
           ${videoRowsHtml}
         </div>
         <div style="padding:0 32px 24px">
-          <h3 style="margin:0 0 16px;color:#ffffff;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Top Skills (All Time)</h3>
-          <table style="width:100%;border-collapse:collapse;background:#111827;border-radius:12px;overflow:hidden">
+          <h3 style="margin:0 0 16px;color:#141414;font-family:'Space Mono',ui-monospace,monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Top Skills (All Time)</h3>
+          <table style="width:100%;border-collapse:collapse;background:#ffffff;border-radius:0;overflow:hidden">
             <thead>
-              <tr style="background:#0d1f2d">
-                <th style="padding:10px 16px;text-align:left;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Skill</th>
-                <th style="padding:10px 16px;text-align:center;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Sessions</th>
-                <th style="padding:10px 16px;text-align:center;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Level</th>
+              <tr style="background:#ffdc58">
+                <th style="padding:10px 16px;text-align:left;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Skill</th>
+                <th style="padding:10px 16px;text-align:center;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Sessions</th>
+                <th style="padding:10px 16px;text-align:center;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Level</th>
               </tr>
             </thead>
             <tbody>${skillRowsHtml}</tbody>
@@ -2676,28 +2673,28 @@ app.post('/api/player-report/email', auth, async (req, res) => {
         </div>
         ${last3Months.length > 0 ? `
         <div style="padding:0 32px 24px">
-          <h3 style="margin:0 0 16px;color:#ffffff;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Recent Months</h3>
-          <table style="width:100%;border-collapse:collapse;background:#111827;border-radius:12px;overflow:hidden">
+          <h3 style="margin:0 0 16px;color:#141414;font-family:'Space Mono',ui-monospace,monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Recent Months</h3>
+          <table style="width:100%;border-collapse:collapse;background:#ffffff;border-radius:0;overflow:hidden">
             <thead>
-              <tr style="background:#0d1f2d">
-                <th style="padding:10px 16px;text-align:left;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Month</th>
-                <th style="padding:10px 16px;text-align:center;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Sessions</th>
-                <th style="padding:10px 16px;text-align:left;color:#888;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Skills</th>
+              <tr style="background:#ffdc58">
+                <th style="padding:10px 16px;text-align:left;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Month</th>
+                <th style="padding:10px 16px;text-align:center;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Sessions</th>
+                <th style="padding:10px 16px;text-align:left;color:#5c5546;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Skills</th>
               </tr>
             </thead>
             <tbody>${monthRowsHtml}</tbody>
           </table>
         </div>` : ''}
         <div style="padding:0 32px 32px;text-align:center">
-          <a href="https://ballknowledge.up.railway.app" style="background:linear-gradient(135deg,#00ff95,#19d3ff);color:#0a0a0a;text-decoration:none;padding:14px 40px;border-radius:12px;font-weight:700;font-size:16px;display:inline-block;margin-top:8px">
+          <a href="https://ballknowledge.up.railway.app" style="background-color:#ffdc58;color:#141414;text-decoration:none;padding:14px 40px;border-radius:0;font-weight:700;font-size:16px;display:inline-block;margin-top:8px">
             Analyze Your Next Session
           </a>
         </div>
-        <div style="border-top:1px solid #1e2a3a;padding:20px 32px;text-align:center">
-          <p style="color:#555;font-size:12px;margin:0">Ball Knowledge · Analyze. Improve. Dominate.</p>
-          <p style="color:#444;font-size:11px;margin:6px 0 0">You requested this report from your Ball Knowledge account.</p>
+        <div style="border-top:1px solid #141414;padding:20px 32px;text-align:center">
+          <p style="color:#5c5546;font-size:12px;margin:0">Ball Knowledge · Analyze. Improve. Dominate.</p>
+          <p style="color:#5c5546;font-size:11px;margin:6px 0 0">You requested this report from your Ball Knowledge account.</p>
         </div>
-      </div>`;
+      </div></td></tr></table>`;
 
     await resend.emails.send({
       from: 'Ball Knowledge <onboarding@resend.dev>',
