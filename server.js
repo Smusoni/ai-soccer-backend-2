@@ -173,6 +173,48 @@ async function initDB() {
         raw JSONB DEFAULT '{}',
         created_at BIGINT DEFAULT (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT
       )`,
+      `CREATE TABLE IF NOT EXISTS assessment_grades (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        source_key TEXT NOT NULL,
+        source_analysis_ids JSONB NOT NULL,
+        standard_version TEXT NOT NULL DEFAULT 'v0',
+        test_results JSONB NOT NULL DEFAULT '{}',
+        overall_score NUMERIC,
+        overall_level INTEGER,
+        score_spread JSONB NOT NULL DEFAULT '{}',
+        grade_entitled BOOLEAN NOT NULL DEFAULT TRUE,
+        plan_entitled BOOLEAN NOT NULL DEFAULT TRUE,
+        playing_style TEXT,
+        grade_status TEXT NOT NULL DEFAULT 'grading',
+        grade_error TEXT,
+        created_at BIGINT NOT NULL,
+        updated_at BIGINT NOT NULL,
+        UNIQUE (user_id, source_key)
+      )`,
+      `CREATE TABLE IF NOT EXISTS drill_catalog (
+        id TEXT PRIMARY KEY,
+        test TEXT NOT NULL,
+        weakness TEXT NOT NULL,
+        level_min INTEGER NOT NULL,
+        level_max INTEGER NOT NULL,
+        drill_name TEXT NOT NULL,
+        setup TEXT NOT NULL,
+        pattern TEXT NOT NULL,
+        form_points JSONB NOT NULL DEFAULT '[]',
+        acceptable_substitutions JSONB NOT NULL DEFAULT '[]',
+        video_url TEXT,
+        UNIQUE (test, weakness, level_min, level_max)
+      )`,
+      `CREATE TABLE IF NOT EXISTS assessment_plans (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        grade_id TEXT NOT NULL UNIQUE,
+        plan_data JSONB NOT NULL,
+        plan_status TEXT NOT NULL DEFAULT 'complete',
+        created_at BIGINT NOT NULL,
+        updated_at BIGINT NOT NULL
+      )`,
       `CREATE TABLE IF NOT EXISTS player_stats (
         user_id TEXT PRIMARY KEY,
         total_analyses INTEGER DEFAULT 0,
@@ -248,6 +290,8 @@ async function initDB() {
     await addCol('experience_feedback', 'comment', 'TEXT');
     await addCol('experience_feedback', 'metadata', "JSONB DEFAULT '{}'");
     await addCol('experience_feedback', 'created_at', 'BIGINT');
+    await addCol('assessment_grades', 'playing_style', 'TEXT');
+    try { await client.query(`ALTER TABLE assessment_grades ALTER COLUMN plan_entitled SET DEFAULT TRUE`); } catch {}
 
     // Drop NOT NULL constraints on legacy columns that our code doesn't populate
     const dropNotNull = async (table, col) => {
@@ -278,6 +322,7 @@ async function initDB() {
         console.log('[BK] Migrated password_hash -> pass_hash');
       }
     } catch (e) { console.error('[BK] password_hash migration skipped:', e.message); }
+    await seedPlanDrillCatalog();
     console.log('[BK] PostgreSQL tables initialized');
   } catch (e) {
     console.error('[BK] Failed to initialize DB tables:', e.message);
@@ -536,6 +581,11 @@ async function completeAssessmentAnalysis(userId, input) {
     const item = await buildTrainingAnalysisItem(input);
     await updateCompletedAnalysis(userId, item);
     await updatePlayerStats(userId, item);
+    try {
+      await maybeStartAssessmentGrade(userId);
+    } catch (gradeError) {
+      console.error(`[BK] Could not start Assessment grade for user ${userId}:`, gradeError);
+    }
   } catch (error) {
     try {
       await pool.query(
@@ -548,6 +598,474 @@ async function completeAssessmentAnalysis(userId, input) {
     }
     console.error(`[BK] Assessment analysis ${input.id} failed:`, error);
   }
+}
+
+const ASSESSMENT_SKILLS = [
+  { n: 1, name: 'Juggling', skill: 'Juggling' },
+  { n: 2, name: 'Dribbling', skill: 'Dribbling' },
+  { n: 3, name: 'Shooting', skill: 'Shooting' },
+  { n: 4, name: 'First Touch', skill: 'First Touch' },
+  { n: 5, name: 'Passing', skill: 'Passing' },
+];
+
+const PLAN_DRILL_CATALOG = [
+  { id:'jug-general', test:'Juggling', weakness:'general', min:1, max:6, name:'Juggling control lane', setup:'One size-appropriate ball on a flat surface; keep the whole body in frame.', pattern:'Work the next step in the juggling chain: start from the feet, add the weak foot, alternate, then vary surfaces and heights as the level requires.', points:['Keep the ball close and below the target height for the current step.','Stay balanced and keep the rhythm unbroken.'], substitutions:[] },
+  { id:'jug-weak-foot', test:'Juggling', weakness:'weak_foot', min:1, max:3, name:'Weak-foot juggle progression', setup:'One ball on a flat surface; start with the ball at the feet.', pattern:'Build weak-foot-only touches, then walk and juggle with that foot before returning to a stationary streak.', points:['Use the weak foot for every touch in the one-foot block.','Keep the ball below the knees and remain in one spot when working the stationary streak.'], substitutions:[] },
+  { id:'jug-variation', test:'Juggling', weakness:'variation', min:3, max:6, name:'Surface-and-height pattern', setup:'One ball and a clear, flat space.', pattern:'Alternate feet and cycle inside, outside, and top-of-foot contacts while changing low, mid, and high touches on purpose.', points:['Make the surface change visible.','Keep the ball in a small space and recover the same rhythm after each variation.'], substitutions:[] },
+  { id:'drib-general', test:'Dribbling', weakness:'general', min:1, max:6, name:'Close-control progression run', setup:'A ball and cones or an open space with visible turning points.', pattern:'Carry the ball through the next step of the dribbling chain: close walking touches, turns, pace changes, chained moves, then full-speed control.', points:['Keep the ball within one step.','Use both feet as the current step requires and lift the head between touches.'], substitutions:['Use open space instead of cones.'] },
+  { id:'drib-weak-foot', test:'Dribbling', weakness:'weak_foot', min:1, max:4, name:'Weak-foot carry lane', setup:'A ball and cones or an open space.', pattern:'Carry half the run with the weak foot, then use both feet through a turn and change of pace.', points:['Weak-foot touches must steer the ball, not only push it.','Keep the ball within one step.'], substitutions:['Use open space instead of cones.'] },
+  { id:'drib-tight-space', test:'Dribbling', weakness:'close_control', min:2, max:5, name:'Tight-space turn chain', setup:'Cones with small gaps, or visible turning points in open space.', pattern:'Move through tight gaps, execute a turn, then chain a second move and accelerate without letting the ball spill away.', points:['Slow-slow-fast pace change.','Keep the head up between touches.'], substitutions:['Use open space and mark turning points with shoes or other safe objects.'] },
+  { id:'shoot-general', test:'Shooting', weakness:'general', min:1, max:6, name:'Normal power-shot progression', setup:'A ball and any goal size or a marked target.', pattern:'Repeat the normal power shot from a set or rolling ball; build the next step in plant, laces contact, power, placement, and repeatability.', points:['Plant beside the ball and point toward the target.','Lock the ankle and strike with the laces.'], substitutions:['Any goal size or a marked target.'] },
+  { id:'shoot-plant', test:'Shooting', weakness:'plant_foot', min:1, max:4, name:'Plant-and-laces sequence', setup:'A ball, target, and a consistent starting spot.', pattern:'Set the ball, place the plant foot beside it pointing at the target, strike with the laces, and follow through toward the target.', points:['Keep the plant foot close and stable.','Keep the knee over the ball and finish toward the target.'], substitutions:['Any goal size or a marked target.'] },
+  { id:'shoot-placement', test:'Shooting', weakness:'placement', min:2, max:6, name:'Power-shot placement lane', setup:'A ball and any goal size or a marked target with visible target zones.', pattern:'Use the normal power shot to choose a target zone; add rolling service, movement, and the weak foot as the current step allows.', points:['Keep power-shot mechanics consistent while changing the chosen target.','Curl, bend, and trick shots are outside this assessment lane.'], substitutions:['Any goal size or a marked target.'] },
+  { id:'touch-general', test:'First Touch', weakness:'general', min:1, max:6, name:'Receiving progression', setup:'A ball and a wall, partner, rebounder, or a safe drop-from-hands setup.', pattern:'Repeat a predictable serve, cushion the ball, and progress from control in front to a purposeful touch into space.', points:['Prepare the body before the ball arrives.','Keep the first touch close or direct it into the chosen space.'], substitutions:['Use a wall, a partner, a rebounder, or a drop from hands.'] },
+  { id:'touch-ground', test:'First Touch', weakness:'ground', min:1, max:6, name:'Ground-ball cushion', setup:'A ball and a wall, partner, or rebounder serving ground balls.', pattern:'Receive ground service and cushion it close; progress toward a one-touch touch into stride.', points:['Soften the receiving surface.','Keep the ball close enough for the next action.'], substitutions:['Use a wall, partner, or rebounder.'] },
+  { id:'touch-air', test:'First Touch', weakness:'air', min:1, max:6, name:'Air-ball drop and control', setup:'A ball and safe open space; drop from hands or use a wall, partner, or rebounder.', pattern:'Bring the ball down before the second bounce, then progress to a cushion with a settling touch and controlled height serve.', points:['Track the ball and choose the receiving surface early.','Avoid a chase step after contact.'], substitutions:['Drop from hands, use a wall rebound, partner serve, or rebounder.'] },
+  { id:'touch-thigh-chest', test:'First Touch', weakness:'thigh_chest', min:1, max:6, name:'Thigh-and-chest cushion', setup:'A ball and safe open space; self-drop or partner serve.', pattern:'Receive a manageable bouncing or aerial serve with thigh or chest, cushion it down, then move into the next touch.', points:['Relax the contact surface to absorb the ball.','Keep the ball in front and close after the cushion.'], substitutions:['Use a self-drop or partner serve.'] },
+  { id:'touch-directional', test:'First Touch', weakness:'directional', min:1, max:6, name:'Directional first touch', setup:'A ball and a wall, partner, or rebounder; mark an open-space lane.', pattern:'Receive service and take the first touch across the body or into the marked space, then move into that space.', points:['Choose the direction before contact.','Let the first stride follow the touch.'], substitutions:['Use a wall, partner, or rebounder; mark space with a cone or shoe.'] },
+  { id:'pass-general', test:'Passing', weakness:'general', min:1, max:6, name:'Passing accuracy progression', setup:'A ball and a target: wall, cone, shoe, or taped square.', pattern:'Use one touch to set, then pass from standing; progress distance, weight, weak-foot quality, and one-touch wall rhythm inside the passing lane.', points:['Lock the ankle and choose the pass weight.','Set the ball before the pass unless working the one-touch step.'], substitutions:['Use a wall, cone, shoe, or taped square as the target.'] },
+  { id:'pass-weak-foot', test:'Passing', weakness:'weak_foot', min:1, max:3, name:'Weak-foot target passes', setup:'A ball and a wall, cone, shoe, or taped-square target.', pattern:'Complete the assessment pattern of three right-foot and three left-foot passes; give the weak foot its own deliberate repetitions.', points:['Plant beside the ball and aim the hips toward the target.','Choose a weight that reaches the target without running through it.'], substitutions:['Use a wall, cone, shoe, or taped square as the target.'] },
+  { id:'pass-accuracy', test:'Passing', weakness:'accuracy', min:1, max:5, name:'Target-and-distance passing', setup:'A ball, target, and a measured passing distance.', pattern:'Hit the target at the next distance in the passing chain, then repeat with both feet.', points:['Point the plant foot toward the target.','Keep the strike surface and follow-through consistent.'], substitutions:['Use a wall, cone, shoe, or taped square as the target.'] },
+  { id:'pass-weight', test:'Passing', weakness:'weight', min:2, max:6, name:'Pass-weight control', setup:'A ball and a wall or target that shows whether the pass is firm or soft.', pattern:'Alternate firm and soft passes on purpose, then progress into one-touch wall flow at tempo.', points:['Choose the weight before contact.','Keep the ankle firm and observe how the ball reaches or returns from the target.'], substitutions:['Use a wall, cone, shoe, or taped square as the target.'] },
+];
+
+const STANDARD_V0 = {
+  Juggling: `L1: streak under about 10; drops/chasing, uncontrolled high ball. L2: long streak possible but one foot only or height uncontrolled/chasing. L3: both feet appear, alternate in stretches; mostly below waist; toe-heavy caps L3. L4: long alternating rhythm and still base, but one surface at one height. L5: on demand inside/outside/top, low/high, both feet, small space. L6: L5 plus creative patterns/tricks landed without broken rhythm.`,
+  Dribbling: `L1: big touches escape a stride, head down, one foot, walking. L2: close at slow speed, simple strong-foot turns, weak foot only pushes. L3: both feet at jogging pace, basic moves at moderate pace, head up between touches. L4: tight at speed, chained moves, reliable weak foot, intentional pace changes. L5: game speed, deceptive both ways, plays out of pressure, head up. L6: full speed, any surface, creative combinations and separation; control never limits choice.`,
+  Shooting: `L1: toe pokes, wrong plant, falls off, inconsistent power. L2: laces and beside-ball plant appear inconsistently; low/moderate power. L3: locked ankle/laces most reps, consistent plant, moderate power, scattered placement. L4: repeatable pace mechanics, strong power, intentional corners, quick setup. L5: full power off movement, corner placement, short backlift, credible weak foot. L6: pro power and placement, first time, both feet, identical mechanics at full speed.`,
+  'First Touch': `Score each shown subtype separately: ground, air, thighChest, directional. L1: ball gets chased; air swatted/missed. L2: ground stops in front usually with second touch; air survives with extra touches. L3: one-touch ground cushion close; air controlled with settling touch; direction accidental. L4: ground touch moves into space on purpose; air settled without bounce on most reps. L5: directs away from pressure with either foot/all surfaces; serve speed does not change quality. L6: any serve killed or redirected in one touch and starts the attack. For subtype scoring, use only directly observable facts and leave unseen subtypes unscored.`,
+  Passing: `L1: misses/dribbles to target, toe/shank, wrong plant/hips, weak foot barely attempted. L2: strong foot reaches short target; weak foot inaccurate; changing mechanics. L3: both feet hit most reps, plant/hips mostly right, inconsistent weight. L4: crisp consistent weight, correct inside-foot angle/firm ankle, both feet, rhythm. L5: one-touch tempo with both feet, drives or softens on demand, weak foot near-identical. L6: pro precision, any test distance/weight, disguise, weak foot indistinguishable, rare small misses.`,
+};
+
+function assessmentTestNumber(value) {
+  const normalized = String(value || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  const stems = [
+    { n: 1, re: /juggl/ }, { n: 2, re: /dribbl/ }, { n: 3, re: /shoot/ },
+    { n: 4, re: /first touch|touch/ }, { n: 5, re: /pass/ },
+  ];
+  let earliest = null;
+  for (const { n, re } of stems) {
+    const match = re.exec(normalized);
+    if (match && (!earliest || match.index < earliest.index)) earliest = { n, index: match.index };
+  }
+  return earliest?.n ?? null;
+}
+
+function assessmentSkillNumber(item) {
+  return assessmentTestNumber(item?.skill) ?? assessmentTestNumber(item?.skillFocus);
+}
+
+function observerOneFootOnly(facts) {
+  const right = facts?.rightTouches;
+  const left = facts?.leftTouches;
+  if (right !== null && right !== undefined && left !== null && left !== undefined) {
+    const rightCount = Number(right);
+    const leftCount = Number(left);
+    if (Number.isFinite(rightCount) && Number.isFinite(leftCount) && ((rightCount > 0 && leftCount === 0) || (leftCount > 0 && rightCount === 0))) return true;
+  }
+  return facts?.oneFootOnly === true;
+}
+
+function observerNoJugglingVariation(facts) {
+  const surfaceCount = facts?.surfaceCount ?? (Array.isArray(facts?.surfaces) && facts.surfaces.length ? facts.surfaces.length : null);
+  const heightCount = facts?.heightCount ?? (Array.isArray(facts?.heights) && facts.heights.length ? facts.heights.length : null);
+  return Number(surfaceCount) === 1 && Number(heightCount) === 1;
+}
+
+function parseGeminiJson(rawText, label) {
+  try { return JSON.parse(rawText); } catch {}
+  const match = String(rawText || '').match(/\{[\s\S]*\}/);
+  if (!match) throw new Error(`${label} returned no JSON object.`);
+  try { return JSON.parse(match[0]); } catch { throw new Error(`${label} returned invalid JSON.`); }
+}
+
+async function generateAssessmentJson(videoUrl, prompt, label) {
+  if (!genAI || !fileManager) throw new Error('Gemini API key is not configured.');
+  const contentParts = [];
+  if (videoUrl) {
+    const file = await uploadVideoToGemini(videoUrl, null);
+    contentParts.push({ fileData: { mimeType: file.mimeType, fileUri: file.uri } });
+  }
+  contentParts.push({ text: prompt });
+  const { result } = await generateGeminiContent(contentParts, label);
+  return parseGeminiJson(result.response.text(), label);
+}
+
+function assessmentObserverPrompt(test, source) {
+  return `You are Pass 1, a video OBSERVER for a soccer assessment. Return only strict JSON. Record directly visible facts and timestamps; no coaching, opinions, levels, scores, ranking, or conclusions. If the player/test/camera view is not sufficiently trackable, set usable=false and explain briefly. For shooting, no visible normal power-shot reps means unusable=true. For every factual event include a video timestamp in mm:ss. Never invent precision; use null or "not visible" when unknown.
+TEST: ${test.name}. SOURCE REQUESTED SKILL: ${source.skill || test.skill}.
+Extract counts where countable, right/left foot use and pattern, contact surfaces, ball heights, attempts and outcomes, drops/rescues, and timestamped key events. Populate capEvidence only when the video supports the fact.
+Return this shape: {"usable":true,"unusableReason":null,"durationSeconds":null,"facts":{"totalTouches":null,"bestStreak":null,"rightTouches":null,"leftTouches":null,"oneFootOnly":false,"footPattern":[],"surfaces":[],"surfaceCount":null,"heights":[],"heightCount":null,"toeDominant":false,"toeStrikeMainContact":false,"plantFootConsistentlyWrong":false,"powerShotReps":null,"attempts":null,"successes":null,"firstTouchSubtypesShown":[],"subtypeFacts":{"ground":[],"air":[],"thighChest":[],"directional":[]}},"capEvidence":{"oneFootOnly":null,"noJugglingVariation":null,"toeDominant":null,"toeStrikeMainContact":null,"plantFootConsistentlyWrong":null},"events":[{"timestamp":"mm:ss","fact":"directly observable event"}]}. Use the relevant fields only; unknown counts must be null. Each true cap fact must have capEvidence set to the timestamp of an event that supports it. For first touch, subtype facts must identify actual seen actions. For every other skill, do not infer subtype observations.`;
+}
+
+function validateObserverFacts(observer, test) {
+  if (!observer || typeof observer.usable !== 'boolean' || !observer.facts || !Array.isArray(observer.events)) {
+    throw new Error(`${test.name} Observer output is missing required fact fields.`);
+  }
+  if (!observer.usable) return false;
+  const timestampPattern = /^(?:\d{1,2}:)?\d{1,2}:\d{2}(?:\.\d+)?$/;
+  if (observer.events.some(event => !timestampPattern.test(String(event?.timestamp || '')) || !String(event?.fact || '').trim())) {
+    throw new Error(`${test.name} Observer emitted an event without a valid timestamp.`);
+  }
+  const facts = observer.facts;
+  const requiredCapEvidence = [];
+  if (observerOneFootOnly(facts)) requiredCapEvidence.push('oneFootOnly');
+  if (test.name === 'Juggling' && observerNoJugglingVariation(facts)) requiredCapEvidence.push('noJugglingVariation');
+  if (test.name === 'Juggling' && facts.toeDominant) requiredCapEvidence.push('toeDominant');
+  if (test.name === 'Shooting' && facts.toeStrikeMainContact) requiredCapEvidence.push('toeStrikeMainContact');
+  if (test.name === 'Shooting' && facts.plantFootConsistentlyWrong) requiredCapEvidence.push('plantFootConsistentlyWrong');
+  for (const cap of requiredCapEvidence) {
+    if (!observer.events.some(event => event.timestamp === observer.capEvidence?.[cap])) {
+      throw new Error(`${test.name} Observer cap fact ${cap} has no supporting timestamp.`);
+    }
+  }
+  if (test.name === 'Shooting' && !(Number(observer.facts.powerShotReps) > 0)) return false;
+  if (test.name === 'First Touch' && (!Array.isArray(observer.facts.firstTouchSubtypesShown) || observer.facts.firstTouchSubtypesShown.length === 0)) return false;
+  return true;
+}
+
+function coachAssessmentPrompt(test, observer) {
+  return `You are Pass 2, the Standard v0 soccer assessment coach. Score ONLY from the supplied Observer facts; you cannot view the video and must not add facts. Return only strict JSON. Every evidence claim must cite a timestamp present in Observer events. If facts do not support a claim, omit it. Do not infer age, position, player role, playing style, or game performance.
+TEST: ${test.name}
+STANDARD v0 anchors: ${STANDARD_V0[test.name]}
+Universal score bands: 0-34=L1, 35-49=L2, 50-64=L3, 65-79=L4, 80-89=L5, 90-100=L6. Assign a level from the standard met, then a 0-100 score consistent with that level. Name the weakest element and cite its timestamp. Return {"level":1,"score":0,"weakestElement":{"name":"","timestamp":"mm:ss"},"evidence":[{"timestamp":"mm:ss","claim":"fact-grounded graded observation"}],"subtypes":{}}. For First Touch ONLY: return subtypes for each shown subtype key ground, air, thighChest, directional, each {"level":1,"score":0,"weakestElement":{"name":"","timestamp":"mm:ss"},"evidence":[{"timestamp":"mm:ss","claim":"..."}]}; do not score unseen subtypes. First Touch top-level score/level may be null; server derives its test score as the arithmetic mean of shown subtype scores while preserving each subtype result. Observer facts: ${JSON.stringify(observer)}.`;
+}
+
+function validateCoachResult(result, test, observer) {
+  const validEvidence = rows => Array.isArray(rows) && rows.length > 0 && rows.every(row =>
+    observer.events.some(event => event.timestamp === row.timestamp) && String(row.claim || '').trim()
+  );
+  const validateScore = score => Number.isInteger(score?.level) && score.level >= 1 && score.level <= 6 &&
+    Number.isFinite(Number(score.score)) && Number(score.score) >= 0 && Number(score.score) <= 100 &&
+    scoreLevel(Number(score.score)) === score.level && String(score.weakestElement?.name || '').trim() &&
+    observer.events.some(event => event.timestamp === score.weakestElement.timestamp) && validEvidence(score.evidence);
+  if (test.name !== 'First Touch') {
+    if (!validateScore(result)) throw new Error(`${test.name} Coach output failed score/evidence validation.`);
+    return result;
+  }
+  const shown = observer.facts.firstTouchSubtypesShown;
+  const subtypes = result?.subtypes || {};
+  const validKeys = { ground: 'ground', air: 'air', 'thigh/chest': 'thighChest', thigh: 'thighChest', chest: 'thighChest', thighchest: 'thighChest', directional: 'directional' };
+  const normalized = {};
+  for (const label of shown) {
+    const key = validKeys[String(label).toLowerCase()];
+    if (!key || !validateScore(subtypes[key])) continue;
+    normalized[key] = subtypes[key];
+  }
+  if (!Object.keys(normalized).length) throw new Error('First Touch Coach output has no valid shown subtype scores.');
+  return { subtypes: normalized };
+}
+
+function scoreLevel(score) {
+  if (score < 35) return 1;
+  if (score < 50) return 2;
+  if (score < 65) return 3;
+  if (score < 80) return 4;
+  if (score < 90) return 5;
+  return 6;
+}
+
+function applyAssessmentCaps(test, observer, score) {
+  const facts = observer.facts;
+  const caps = [];
+  if (observerOneFootOnly(facts) && ['Juggling', 'Dribbling', 'Passing'].includes(test.name)) caps.push({ level: 2, reason: 'one foot only' });
+  if (test.name === 'Juggling') {
+    if (observerNoJugglingVariation(facts)) caps.push({ level: 4, reason: 'no variation: one surface and one height' });
+    if (facts.toeDominant) caps.push({ level: 3, reason: 'toe-dominant contact' });
+  }
+  if (test.name === 'Shooting') {
+    if (facts.toeStrikeMainContact) caps.push({ level: 2, reason: 'toe strike is the main contact' });
+    if (facts.plantFootConsistentlyWrong) caps.push({ level: 3, reason: 'plant foot consistently wrong' });
+  }
+  const cap = caps.reduce((lowest, item) => Math.min(lowest, item.level), 6);
+  const level = Math.min(score.level, cap);
+  const scoreBands = { 1: [0, 34], 2: [35, 49], 3: [50, 64], 4: [65, 79], 5: [80, 89], 6: [90, 100] };
+  const capEvidenceKey = {
+    'one foot only': 'oneFootOnly', 'no variation: one surface and one height': 'noJugglingVariation',
+    'toe-dominant contact': 'toeDominant', 'toe strike is the main contact': 'toeStrikeMainContact',
+    'plant foot consistently wrong': 'plantFootConsistentlyWrong',
+  };
+  const bounds = scoreBands[level];
+  const adjustedScore = level < score.level ? Math.min(bounds[1], Math.max(bounds[0], Number(score.score))) : Number(score.score);
+  return {
+    ...score, level, score: adjustedScore,
+    capsApplied: caps.filter(item => item.level === cap).map(item => ({
+      reason: item.reason, timestamp: observer.capEvidence?.[capEvidenceKey[item.reason]],
+    })),
+  };
+}
+
+function scoredResultForTest(test, coachResult, observer) {
+  if (test.name !== 'First Touch') return applyAssessmentCaps(test, observer, coachResult);
+  const subtypes = Object.fromEntries(Object.entries(coachResult.subtypes).map(([key, score]) => [key, applyAssessmentCaps(test, observer, score)]));
+  const scores = Object.values(subtypes).map(result => Number(result.score));
+  const score = Number((scores.reduce((sum, item) => sum + item, 0) / scores.length).toFixed(1));
+  const weakest = Object.entries(subtypes).sort((a, b) => a[1].score - b[1].score)[0];
+  return {
+    level: scoreLevel(score), score,
+    weakestElement: { name: `${weakest[0]}: ${weakest[1].weakestElement.name}`, timestamp: weakest[1].weakestElement.timestamp },
+    evidence: Object.values(subtypes).flatMap(result => result.evidence),
+    subtypes,
+  };
+}
+
+async function setAssessmentReadFailed(userId, analysisId, reason) {
+  await pool.query(
+    `UPDATE analyses SET analysis_status = 'failed', analysis_error = $1
+     WHERE id = $2 AND user_id = $3 AND assessment_submission = TRUE AND analysis_status = 'complete'`,
+    [reason, analysisId, userId]
+  );
+}
+
+async function gradeAssessmentSet(userId, gradeId, sourceRows) {
+  try {
+    const testResults = {};
+    for (const test of ASSESSMENT_SKILLS) {
+      const source = sourceRows[test.n];
+      const observer = await generateAssessmentJson(source.video_url, assessmentObserverPrompt(test, source), `assessment-observer-${test.n}`);
+      if (!validateObserverFacts(observer, test)) {
+        const reason = observer.unusableReason || 'This clip could not be graded from visible evidence. Please re-film.';
+        await setAssessmentReadFailed(userId, source.id, reason);
+        await pool.query(`UPDATE assessment_grades SET grade_status='failed', grade_error=$2, updated_at=$3 WHERE id=$1`, [gradeId, `Test ${test.n} needs a re-film.`, Date.now()]);
+        return;
+      }
+      const coachRaw = await generateAssessmentJson(null, coachAssessmentPrompt(test, observer), `assessment-coach-${test.n}`);
+      const coach = validateCoachResult(coachRaw, test, observer);
+      testResults[test.n] = scoredResultForTest(test, coach, observer);
+    }
+    const scores = ASSESSMENT_SKILLS.map(test => Number(testResults[test.n].score));
+    const overallScore = Number((scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1));
+    const overallLevel = scoreLevel(overallScore);
+    const scoreSpread = { lowest: Math.min(...scores), highest: Math.max(...scores), difference: Math.max(...scores) - Math.min(...scores) };
+    await pool.query(
+      `UPDATE assessment_grades SET test_results=$2::jsonb, overall_score=$3, overall_level=$4,
+       score_spread=$5::jsonb, grade_status='complete', grade_error=NULL, plan_entitled=TRUE, updated_at=$6 WHERE id=$1`,
+      [gradeId, JSON.stringify(testResults), overallScore, overallLevel, JSON.stringify(scoreSpread), Date.now()]
+    );
+    try { await buildPlanFromStoredGrade(userId, gradeId); }
+    catch (planError) {
+      console.error(`[BK] Could not build plan for grade ${gradeId}:`, planError);
+      try {
+        await pool.query(
+          `INSERT INTO assessment_plans (id,user_id,grade_id,plan_data,plan_status,created_at,updated_at)
+           VALUES ($1,$2,$3,'{}'::jsonb,'failed',$4,$4) ON CONFLICT (grade_id) DO NOTHING`,
+          [uuidv4(), userId, gradeId, Date.now()]
+        );
+      } catch (statusError) {
+        console.error(`[BK] Could not record plan failure for grade ${gradeId}:`, statusError);
+      }
+    }
+  } catch (error) {
+    await pool.query(`UPDATE assessment_grades SET grade_status='failed', grade_error=$2, updated_at=$3 WHERE id=$1`,
+      [gradeId, 'The grade could not be completed. Please contact support.', Date.now()]);
+    console.error(`[BK] Assessment grade ${gradeId} failed:`, error);
+  }
+}
+
+async function maybeStartAssessmentGrade(userId) {
+  const items = (await getAnalysesByUser(userId)).filter(item => item.assessmentSubmission === true);
+  const latestByTest = {};
+  for (const item of items) {
+    const testNumber = assessmentSkillNumber(item);
+    if (testNumber && !latestByTest[testNumber]) latestByTest[testNumber] = item;
+  }
+  const sourceRows = {};
+  for (const test of ASSESSMENT_SKILLS) {
+    const item = latestByTest[test.n];
+    if (!item || item.analysis_status !== 'complete' || !item.video_url) return;
+    sourceRows[test.n] = item;
+  }
+  const sourceIds = ASSESSMENT_SKILLS.map(test => sourceRows[test.n].id);
+  const sourceKey = sourceIds.join(':');
+  const gradeId = uuidv4();
+  const inserted = await pool.query(
+    `INSERT INTO assessment_grades (id, user_id, source_key, source_analysis_ids, standard_version, grade_status, created_at, updated_at)
+     VALUES ($1,$2,$3,$4::jsonb,'v0','grading',$5,$5)
+     ON CONFLICT (user_id, source_key) DO NOTHING RETURNING id`,
+    [gradeId, userId, sourceKey, JSON.stringify(sourceIds), Date.now()]
+  );
+  if (inserted.rowCount) {
+    setImmediate(() => {
+      void gradeAssessmentSet(userId, gradeId, sourceRows).catch(error =>
+        console.error(`[BK] Assessment grade ${gradeId} worker failed:`, error)
+      );
+    });
+  }
+}
+
+async function seedPlanDrillCatalog() {
+  for (const drill of PLAN_DRILL_CATALOG) {
+    await pool.query(
+      `INSERT INTO drill_catalog (id,test,weakness,level_min,level_max,drill_name,setup,pattern,form_points,acceptable_substitutions,video_url)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,NULL) ON CONFLICT (id) DO NOTHING`,
+      [drill.id, drill.test, drill.weakness, drill.min, drill.max, drill.name, drill.setup, drill.pattern,
+       JSON.stringify(drill.points), JSON.stringify(drill.substitutions)]
+    );
+  }
+}
+
+function planWeaknessKey(testName, weakness, subtype = null) {
+  if (testName === 'First Touch') {
+    const key = String(subtype || weakness || 'general').toLowerCase().replace(/[ /]+/g, '_');
+    return key === 'thighchest' ? 'thigh_chest' : key;
+  }
+  const text = String(weakness || '').toLowerCase();
+  if (/weak foot|weak-foot|left foot|right foot/.test(text)) return 'weak_foot';
+  if (testName === 'Juggling' && /variation|surface|height|range/.test(text)) return 'variation';
+  if (testName === 'Dribbling' && /close|control|touch distance|ball distance/.test(text)) return 'close_control';
+  if (testName === 'Shooting' && /plant|foot position/.test(text)) return 'plant_foot';
+  if (testName === 'Shooting' && /placement|accuracy|target|corner/.test(text)) return 'placement';
+  if (testName === 'Passing' && /weight|pace/.test(text)) return 'weight';
+  if (testName === 'Passing' && /accuracy|target|direction/.test(text)) return 'accuracy';
+  return 'general';
+}
+
+function planTarget(testName, level, subtype = null) {
+  const next = Math.min(6, Number(level) + 1);
+  const targets = {
+    Juggling: {
+      1:'Reach 50 touches in place with the ball below the knees, then add the one-foot walk as control holds.',
+      2:'Alternate feet for a 30-touch streak below the waist in 3 sessions in a row.',
+      3:'In one 45-second take, alternate by default without bounce resets and add surface and height changes.',
+      4:'Show 3 surfaces and 2 heights inside one 45-second take.',
+      5:'Land a creative pattern inside a 45-second take without the rhythm breaking.',
+    },
+    Dribbling: {
+      1:'In a 30–45 second run, use both feet through turns, keep the ball within one step, and bring the head up at least twice.',
+      2:'Keep control through tight cone gaps, change pace slow-slow-fast, chain 2 moves, and carry half the run with the weak foot.',
+      3:'In a 30–45 second run, hold full speed in tight spaces, chain 2 or more moves, and keep the head up throughout.',
+      4:'At game speed, use deceptive moves to both sides and play the ball out of pressure while keeping the head up.',
+      5:'At full speed, combine surfaces and creative moves without control limiting the move choice.',
+    },
+    Shooting: {
+      1:'Across a 30–45 second power-shot clip, plant beside the ball, point at the target, strike with the laces, and follow through toward it.',
+      2:'Across a 30–45 second clip, use a locked ankle and laces on most reps, plant consistently, and keep the shot down.',
+      3:'Add power and intentional placement under a clock; include first-time or moving strikes with either foot.',
+      4:'Strike at full power off movement, place into a chosen corner, and make the weak-foot shot credible.',
+      5:'Repeat pro-level power and placement with both feet and matching mechanics at full speed.',
+    },
+    'First Touch': {
+      1:'Progress to a one-touch cushion that keeps the ball close; repeat the shown subtype in the 30–45 second test take.',
+      2: subtype === 'air' ? 'Bring 8 of 10 dropped balls down without a chase step.' : 'Progress the shown subtype to a one-touch cushion that stays close or moves into chosen space.',
+      3:'For the shown subtype, make the touch purposeful and keep the ball close under the same 30–45 second test setup.',
+      4:'Direct the first touch into space and move with the next stride; settle air service without a bounce on most reps.',
+      5:'Handle driven or lofted service at speed and redirect it in one touch into the next action.',
+    },
+    Passing: {
+      1:'Reach the target at 15 yards with a one-touch set and standing pass; train both feet in the 3-right / 3-left pattern.',
+      2:'Use both feet consistently within 15 yards, then extend target passes toward 25 yards while varying weight.',
+      3:'Hit 6 of 6 target passes with both feet and place the plant foot correctly on 5 of 6.',
+      4:'Build one-touch wall flow at tempo; drive or soften the pass on demand and make weak-foot quality near-identical.',
+      5:'At the test distance, vary pass weight and direction with either foot and keep misses rare and small.',
+    },
+  };
+  return { targetLevel: next, text: Number(level) >= 6 ? 'Maintain this test at Level 6; level changes only at retest.' : targets[testName]?.[Number(level)] || 'Work the next step in this skill lane, then prove it at retest.' };
+}
+
+async function findPlanDrill(testName, weakness, level) {
+  const { rows } = await pool.query(
+    `SELECT * FROM drill_catalog WHERE test=$1 AND weakness IN ($2,'general')
+     AND $3 BETWEEN level_min AND level_max
+     ORDER BY CASE WHEN weakness=$2 THEN 0 ELSE 1 END LIMIT 1`,
+    [testName, weakness, level]
+  );
+  const row = rows[0];
+  if (!row) throw new Error(`No drill catalog entry for ${testName} (${weakness}) at level ${level}.`);
+  return {
+    id: row.id, name: row.drill_name, test: row.test, weakness: row.weakness,
+    levelRange: { min: row.level_min, max: row.level_max },
+    setup: row.setup, pattern: row.pattern,
+    formPoints: row.form_points || [], acceptableSubstitutions: row.acceptable_substitutions || [],
+    videoUrl: row.video_url || null,
+  };
+}
+
+async function buildPlanFromStoredGrade(userId, gradeId) {
+  const { rows: gradeRows } = await pool.query(
+    `SELECT * FROM assessment_grades WHERE id=$1 AND user_id=$2 AND grade_status='complete'`,
+    [gradeId, userId]
+  );
+  const grade = gradeRows[0];
+  if (!grade) throw new Error('Stored completed grade was not found.');
+  const existing = await pool.query('SELECT id FROM assessment_plans WHERE grade_id=$1', [gradeId]);
+  if (existing.rowCount) return;
+
+  const testResults = grade.test_results || {};
+  const ordered = ASSESSMENT_SKILLS.map(test => ({ test, result:testResults[String(test.n)] }))
+    .filter(item => item.result && Number.isFinite(Number(item.result.score)))
+    .sort((a,b) => Number(a.result.score) - Number(b.result.score));
+  if (ordered.length !== 5) throw new Error('Stored grade does not contain all five test results.');
+
+  const profile = await getProfile(userId);
+  const schedule = profile.schedule && typeof profile.schedule === 'object' ? profile.schedule : {};
+  const suppliedDays = Array.isArray(profile.availableDays) ? profile.availableDays
+    : Array.isArray(schedule.days) ? schedule.days : [];
+  const requestedDays = Number(profile.daysPerWeek || schedule.daysPerWeek || suppliedDays.length || 4);
+  const daysPerWeek = Math.max(2, Math.min(6, Number.isFinite(requestedDays) ? requestedDays : 4));
+  const defaultDays = ['Monday','Tuesday','Thursday','Saturday'];
+  const trainingDays = (suppliedDays.length ? suppliedDays : defaultDays).slice(0, daysPerWeek);
+  const rawMinutes = Number(profile.minutesPerDay || schedule.minutesPerDay || 20);
+  const minutesPerDay = Math.max(15, Math.min(45, Number.isFinite(rawMinutes) ? rawMinutes : 20));
+  const warmupMinutes = Math.round(minutesPerDay * 0.15);
+  const mainMinutes = Math.round(minutesPerDay * 0.60);
+  const finisherMinutes = minutesPerDay - warmupMinutes - mainMinutes;
+
+  const weakAreas = [];
+  for (const { test, result } of ordered.slice(0,2)) {
+    let subtype = null;
+    let weakness = result.weakestElement?.name || result.weakestElement || 'general';
+    let level = Number(result.level);
+    if (test.name === 'First Touch' && result.subtypes && Object.keys(result.subtypes).length) {
+      const weakestSubtype = Object.entries(result.subtypes).sort((a,b) => Number(a[1].score) - Number(b[1].score))[0];
+      subtype = weakestSubtype[0];
+      weakness = weakestSubtype[1].weakestElement?.name || subtype;
+      level = Number(weakestSubtype[1].level);
+    }
+    const weaknessKey = planWeaknessKey(test.name, weakness, subtype);
+    const drill = await findPlanDrill(test.name, weaknessKey, level);
+    weakAreas.push({ testNumber:test.n, test:test.name, subtype, weakness, weaknessKey, level, score:Number(result.score), target:planTarget(test.name,level,subtype), drill });
+  }
+
+  const weakTestNumbers = new Set(weakAreas.map(area => area.testNumber));
+  const strengths = [];
+  for (const { test, result } of ordered.filter(item => !weakTestNumbers.has(item.test.n))) {
+    const drill = await findPlanDrill(test.name, 'general', Number(result.level));
+    strengths.push({ testNumber:test.n, test:test.name, level:Number(result.level), score:Number(result.score), drill });
+  }
+
+  const sessions = [];
+  for (let week = 1; week <= 3; week++) {
+    for (let dayIndex = 0; dayIndex < trainingDays.length; dayIndex++) {
+      const main = weakAreas[(week - 1 + dayIndex) % weakAreas.length];
+      const finisher = weakAreas.find(area => area !== main);
+      const strength = strengths.length ? strengths[(week - 1 + dayIndex) % strengths.length] : null;
+      sessions.push({
+        week, day:trainingDays[dayIndex], dayNumber:(week - 1) * 7 + dayIndex + 1,
+        warmup:{ minutes:warmupMinutes, focus:'Warm-up touches and movement prep.', challenge:strength ? { test:strength.test, level:strength.level, drill:strength.drill } : null },
+        main:{ minutes:mainMinutes, focus:main, drill:main.drill },
+        finisher:{ minutes:finisherMinutes, focus:finisher, drill:finisher.drill },
+      });
+    }
+  }
+
+  const overallLevel = Number(grade.overall_level);
+  const planData = {
+    standardVersion:grade.standard_version,
+    road:{ currentLevel:overallLevel, nextLevel:overallLevel < 6 ? overallLevel + 1 : 6, title:overallLevel < 6 ? `Road to Level ${overallLevel + 1}` : 'Maintain Level 6' },
+    cycle:{ weeks:3, daysPerWeek:trainingDays.length, minutesPerDay, warmupMinutes, mainMinutes, finisherMinutes, trainingDays },
+    targets:weakAreas,
+    strengths:strengths.map(item => ({ testNumber:item.testNumber, test:item.test, currentLevel:item.level, score:item.score, challengeDrill:item.drill })),
+    weeks:[1,2,3].map(week => ({ week, sessions:sessions.filter(session => session.week === week) })),
+    thisWeek:sessions.filter(session => session.week === 1),
+    retestDay:{ dayNumber:21, afterWeeks:3, tests:ASSESSMENT_SKILLS.map(test => test.name), standardVersion:grade.standard_version, levelChangesOnlyAtRetest:true },
+  };
+  const now = Date.now();
+  await pool.query(
+    `INSERT INTO assessment_plans (id,user_id,grade_id,plan_data,plan_status,created_at,updated_at)
+     VALUES ($1,$2,$3,$4::jsonb,'complete',$5,$5) ON CONFLICT (grade_id) DO NOTHING`,
+    [uuidv4(), userId, gradeId, JSON.stringify(planData), now]
+  );
+  await pool.query(`UPDATE assessment_grades SET plan_entitled=TRUE, updated_at=$2 WHERE id=$1`, [gradeId, now]);
 }
 
 async function updatePlayerStats(userId, item) {
@@ -1125,6 +1643,61 @@ app.post('/api/clip', auth, async (req, res) => {
 /* ==================================================================== */
 /*                               LIBRARY                                 */
 /* ==================================================================== */
+
+app.get('/api/assessment-grade', auth, async (req, res) => {
+  try {
+    await maybeStartAssessmentGrade(req.userId);
+    const { rows } = await pool.query(
+      `SELECT standard_version, test_results, overall_score, overall_level, score_spread,
+              grade_entitled, plan_entitled, grade_status, created_at
+       FROM assessment_grades WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
+      [req.userId]
+    );
+    const grade = rows[0];
+    if (!grade) return res.json({ ok: true, grade: null });
+    res.json({
+      ok: true,
+      grade: {
+        standardVersion: grade.standard_version,
+        status: grade.grade_status,
+        testResults: grade.grade_status === 'complete' ? grade.test_results : null,
+        overallScore: grade.grade_status === 'complete' ? Number(grade.overall_score) : null,
+        overallLevel: grade.grade_status === 'complete' ? grade.overall_level : null,
+        scoreSpread: grade.grade_status === 'complete' ? grade.score_spread : null,
+        gradeEntitled: grade.grade_entitled,
+        planEntitled: grade.plan_entitled,
+        createdAt: Number(grade.created_at),
+      },
+    });
+  } catch (error) {
+    console.error('[BK] assessment-grade fetch error:', error.message);
+    res.status(500).json({ ok: false, error: 'Could not load the assessment grade.' });
+  }
+});
+
+app.get('/api/assessment-plan', auth, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT g.id AS grade_id, g.plan_entitled, g.standard_version, p.plan_data, p.plan_status
+       FROM assessment_grades g LEFT JOIN assessment_plans p ON p.grade_id = g.id
+       WHERE g.user_id = $1 ORDER BY g.created_at DESC LIMIT 1`,
+      [req.userId]
+    );
+    const row = rows[0];
+    if (!row) return res.json({ ok:true, plan:null, planEntitled:false, status:'not_ready' });
+    const entitled = row.plan_entitled === true;
+    res.json({
+      ok:true,
+      planEntitled:entitled,
+      status:row.plan_status || 'building',
+      plan:entitled && row.plan_status === 'complete' ? row.plan_data : null,
+      standardVersion:row.standard_version,
+    });
+  } catch (error) {
+    console.error('[BK] assessment-plan fetch error:', error.message);
+    res.status(500).json({ ok:false, error:'Could not load the training plan.' });
+  }
+});
 
 app.get('/api/analyses', auth, async (req, res) => {
   await pool.query(

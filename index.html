@@ -937,6 +937,33 @@
     .as-grade-rows{display:flex;flex-direction:column;margin:18px 0}
     .as-grade-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:2px dashed var(--line);font-family:'Space Mono',monospace;font-size:11px;font-weight:700}
     .as-grade-row:last-child{border-bottom:none}
+    .as-grade-overall{background:var(--card);border:3px solid var(--line);box-shadow:var(--shadow-md);padding:18px;margin:18px 0}
+    .as-grade-kicker,.as-grade-label{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+    .as-grade-level{font-family:'Archivo Black',sans-serif;font-size:clamp(28px,8vw,48px);line-height:1.05;color:var(--text-bright);margin:8px 0}
+    .as-grade-score{font-family:'Space Mono',monospace;font-weight:700;color:var(--accent)}
+    .as-grade-ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:16px}
+    .as-grade-rung{min-height:46px;border:2px solid var(--line);padding:5px 3px;text-align:center;font:700 8px 'Space Mono',monospace;color:var(--muted);display:flex;flex-direction:column;justify-content:center;gap:3px}
+    .as-grade-rung.active{background:var(--accent2);color:#111;border-color:var(--line-bright);box-shadow:2px 2px 0 var(--line)}
+    .as-grade-breakdown{background:var(--card);border:3px solid var(--line);box-shadow:var(--shadow-md);padding:15px;margin:14px 0}
+    .as-grade-breakdown h3{font:16px 'Archivo Black',sans-serif;text-transform:uppercase;color:var(--text-bright);margin:0 0 8px}
+    .as-grade-subtype{border-top:2px dashed var(--line);padding:9px 0}
+    .as-grade-subtype:first-child{border-top:0}
+    .as-grade-evidence{margin:9px 0 0;padding-left:20px;color:var(--text);font-size:12px}
+    .as-grade-evidence li{margin:6px 0}
+    .as-grade-weak{font:700 10px 'Space Mono',monospace;text-transform:uppercase;color:var(--warning)}
+    .as-grade-summary{background:var(--accent2);color:#111;border:3px solid var(--line);box-shadow:var(--shadow-md);padding:16px;margin:18px 0}
+    .as-grade-summary h3{font:16px 'Archivo Black',sans-serif;text-transform:uppercase;color:#111;margin:0 0 8px}
+    .as-grade-summary p{color:#111;margin:0;line-height:1.55}
+    .as-plan-road{background:var(--card);border:3px solid var(--line);box-shadow:var(--shadow-md);padding:18px;margin:18px 0}
+    .as-plan-session{background:var(--card);border:3px solid var(--line);box-shadow:var(--shadow-md);padding:14px;margin:12px 0}
+    .as-plan-session h4{font-family:'Archivo Black',sans-serif;color:var(--text-bright);font-size:15px;margin:0 0 10px;text-transform:uppercase}
+    .as-plan-block{border-top:2px dashed var(--line);padding:10px 0}
+    .as-plan-block:first-child{border-top:0}
+    .as-plan-block strong{font-family:'Space Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--accent)}
+    .as-plan-cues{margin:6px 0 0;padding-left:20px;color:var(--text);font-size:12px}
+    .as-plan-cues li{margin:4px 0}
+    .as-plan-retest{background:var(--accent2);color:#111;border:3px solid var(--line);box-shadow:var(--shadow-md);padding:16px;margin:18px 0}
+    .as-plan-retest h3,.as-plan-retest p{color:#111}
     .as-auth-eyebrow{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--accent);margin:0 0 6px;text-transform:uppercase}
     .as-auth-label{display:block;align-self:flex-start;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:0 0 -8px;text-transform:uppercase}
     #signupCard #su_dob{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:52px;min-height:52px;line-height:1.2;padding:12px}
@@ -1301,11 +1328,56 @@
 
   <section class="card container hide" id="gradePage">
     <h2 class="as-heading">YOUR GRADE</h2>
-    <div class="as-panel">Your five tests are in. Grading is in build — when it launches, this page shows your level, your playing style, and the score for every test.</div>
-    <div class="as-grade-rows" id="gradeRows"></div>
-    <div class="as-actions">
-      <button type="button" class="as-back" onclick="goTo('assessment')">← Back to The Assessment</button>
-      <button type="button" onclick="goTo('library')">View your clips in the Library →</button>
+    <div id="gradeEmpty" class="as-panel">Your grade will appear here after all five tests have been read and graded.</div>
+    <div id="gradeBuilding" class="as-panel hide">
+      <h3>BUILDING YOUR GRADE</h3>
+      <p>The Observer records what each clip shows. The Coach scores those facts against Standard v0.</p>
+      <div class="as-grade-rows"><div class="as-grade-row"><span>1 · OBSERVE FIVE TESTS</span><span>IN PROGRESS</span></div><div class="as-grade-row"><span>2 · SCORE THE EVIDENCE</span><span>UP NEXT</span></div><div class="as-grade-row"><span>3 · PLACE YOUR LEVEL</span><span>UP NEXT</span></div></div>
+    </div>
+    <div id="gradeFailed" class="as-panel hide">
+      <h3>GRADE NOT READY</h3>
+      <p>No partial grade is shown. Review your Assessment clips and re-film any test that needs another read.</p>
+      <button type="button" onclick="goTo('assessment')">Back to The Assessment</button>
+    </div>
+    <div id="gradeReveal" class="hide">
+      <div class="as-grade-overall">
+        <div class="as-grade-kicker">OVERALL LEVEL</div>
+        <div class="as-grade-level" id="gradeOverallLevel"></div>
+        <div class="as-grade-score" id="gradeOverallScore"></div>
+        <div class="as-grade-label" id="gradeSpread"></div>
+        <div class="as-grade-label" style="margin-top:12px">YOUR PLACE ON THE LADDER</div>
+        <div class="as-grade-ladder" id="gradeLadder"></div>
+      </div>
+      <h3 class="as-heading">FIVE TESTS. YOUR EVIDENCE.</h3>
+      <div id="gradeBreakdown"></div>
+      <div id="gradeSummary" class="as-grade-summary"></div>
+      <div class="as-actions">
+        <button type="button" class="as-back" onclick="goTo('assessment')">← Back to The Assessment</button>
+        <button type="button" onclick="setHash('plan');goTo('plan')">View my plan →</button>
+        <button type="button" onclick="goTo('library')">View your clips in the Library →</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card container hide" id="planPage">
+    <h2 class="as-heading">YOUR PLAN</h2>
+    <div id="planEmpty" class="as-panel">Your plan will appear here after your grade is ready.</div>
+    <div id="planLocked" class="as-panel hide"><h3>PLAN LOCKED</h3><p>Your grade is available. The plan is a separate entitlement.</p></div>
+    <div id="planBuilding" class="as-panel hide"><h3>BUILDING YOUR PLAN</h3><p>Your targets and sessions are being prepared from your stored grade.</p></div>
+    <div id="planFailed" class="as-panel hide"><h3>PLAN NOT READY</h3><p>Your grade is saved, but the plan could not be generated. Your score is unchanged.</p><button type="button" onclick="setHash('grade');goTo('grade')">Back to your grade</button></div>
+    <div id="planContent" class="hide">
+      <div class="as-plan-road"><div class="as-grade-kicker">YOUR NEXT LEVEL</div><h3 class="as-grade-level" id="planRoad"></h3><p id="planCycleSummary" class="as-intro"></p></div>
+      <h3 class="as-heading">NEXT-RUNG TARGETS</h3>
+      <div id="planTargets"></div>
+      <h3 class="as-heading">KEEP YOUR STRENGTHS SHARP</h3>
+      <div id="planStrengths"></div>
+      <h3 class="as-heading">THIS WEEK</h3>
+      <div id="planDays"></div>
+      <div id="planRetest" class="as-plan-retest"></div>
+      <div class="as-actions">
+        <button type="button" class="as-back" onclick="setHash('grade');goTo('grade')">← Back to your grade</button>
+        <button type="button" onclick="setHash('assessment');goTo('assessment')">Retest the Assessment →</button>
+      </div>
     </div>
   </section>
 
@@ -2544,6 +2616,10 @@
   let assessmentUploadedDuration = 30;
   let assessmentPollTimer = null;
   let assessmentPollInFlight = false;
+  let gradePollTimer = null;
+  let gradePollInFlight = false;
+  let planPollTimer = null;
+  let planPollInFlight = false;
 
   function testNumberFromSkill(value){
     const normalized = String(value || '').toLowerCase().trim().replace(/\s+/g,' ');
@@ -2774,20 +2850,159 @@
     goTo('analysis');
   }
 
-  function renderGrade(items){
-    const rows = assessmentProgress(items);
-    $('gradeRows').innerHTML = rows.map(({test,item}) =>
-      `<div class="as-grade-row"><span>${test.n} · ${esc(test.name.toUpperCase())}</span><span>${item ? `✓ · ${esc(shortAnalysisDate(item))}` : 'NOT YET UPLOADED'}</span></div>`
+  const GRADE_LADDER = [
+    { level:1, school:'Beginner', club:'Rec' },
+    { level:2, school:'Middle School', club:'Travel / Select' },
+    { level:3, school:'JV', club:'Competitive' },
+    { level:4, school:'Varsity', club:'Premier' },
+    { level:5, school:'College', club:'Academy' },
+    { level:6, school:'Pro', club:'Pro' },
+  ];
+
+  function gradeEvidenceHtml(evidence){
+    if (!Array.isArray(evidence) || !evidence.length) return '';
+    return `<details><summary class="as-grade-label">Evidence · ${evidence.length} timestamped observations</summary><ul class="as-grade-evidence">${evidence.map(item => `<li><strong>${esc(item.timestamp)}</strong> — ${esc(item.claim)}</li>`).join('')}</ul></details>`;
+  }
+
+  function renderGrade(grade, loadError = false){
+    hide($('gradeBuilding')); hide($('gradeFailed')); hide($('gradeReveal')); show($('gradeEmpty'));
+    if (loadError) {
+      $('gradeEmpty').textContent = 'Your grade could not be loaded. Try again in a moment.';
+      return;
+    }
+    $('gradeEmpty').textContent = 'Your grade will appear here after all five tests have been read and graded.';
+    if (!grade) return;
+    if (grade.status === 'grading') { hide($('gradeEmpty')); show($('gradeBuilding')); return; }
+    if (grade.status !== 'complete' || !grade.testResults) { hide($('gradeEmpty')); show($('gradeFailed')); return; }
+
+    const overallLevel = Number(grade.overallLevel);
+    const rung = GRADE_LADDER.find(item => item.level === overallLevel);
+    if (!rung) return;
+    hide($('gradeEmpty')); show($('gradeReveal'));
+    $('gradeOverallLevel').textContent = `LEVEL ${overallLevel} · ${rung.school.toUpperCase()}`;
+    $('gradeOverallScore').textContent = `OVERALL SCORE · ${Number(grade.overallScore).toFixed(1)} / 100`;
+    const spread = grade.scoreSpread || {};
+    $('gradeSpread').textContent = `TEST SPREAD · ${Number(spread.lowest).toFixed(1)}–${Number(spread.highest).toFixed(1)} (${Number(spread.difference).toFixed(1)} POINTS)`;
+    $('gradeLadder').innerHTML = GRADE_LADDER.map(item =>
+      `<div class="as-grade-rung${item.level === overallLevel ? ' active' : ''}"><strong>L${item.level}${item.level === overallLevel ? ' · YOU ARE HERE' : ''}</strong><span>${esc(item.school)}</span></div>`
     ).join('');
+
+    const tests = TESTS.map(test => ({ test, result:grade.testResults[String(test.n)] }))
+      .filter(item => item.result && Number.isFinite(Number(item.result.score)))
+      .sort((a,b) => Number(a.result.score) - Number(b.result.score));
+    $('gradeBreakdown').innerHTML = tests.map(({test,result}) => {
+      const weak = result.weakestElement?.name || result.weakestElement || '—';
+      const subtypes = test.n === 4 ? Object.entries(result.subtypes || {}).sort((a,b) => Number(a[1].score) - Number(b[1].score)) : [];
+      const subtypeHtml = subtypes.map(([key,value],index) =>
+        `<div class="as-grade-subtype"><div class="as-grade-row"><span>${esc(key === 'thighChest' ? 'THIGH / CHEST' : key.toUpperCase())}${index === 0 ? ' · WEAKEST SUB-TYPE' : ''}</span><span>LEVEL ${Number(value.level)} · ${Number(value.score).toFixed(1)} / 100</span></div><div class="as-grade-weak">Weakest element: ${esc(value.weakestElement?.name || '—')}</div>${gradeEvidenceHtml(value.evidence)}</div>`
+      ).join('');
+      return `<article class="as-grade-breakdown"><h3>${test.n} · ${esc(test.name.toUpperCase())}</h3><div class="as-grade-row"><span>LEVEL ${Number(result.level)}</span><strong>${Number(result.score).toFixed(1)} / 100</strong></div><div class="as-grade-weak">Weakest element: ${esc(weak)}</div>${test.n === 4 ? subtypeHtml : gradeEvidenceHtml(result.evidence)}</article>`;
+    }).join('');
+
+    const weakest = tests[0];
+    let weaknessName = weakest?.result.weakestElement?.name || weakest?.result.weakestElement || 'the lowest-scoring test';
+    let evidence = weakest?.result.evidence?.[0];
+    if (weakest?.test.n === 4) {
+      const weakestSubtype = Object.entries(weakest.result.subtypes || {}).sort((a,b) => Number(a[1].score) - Number(b[1].score))[0];
+      if (weakestSubtype) {
+        weaknessName = `${weakest.test.name} · ${weakestSubtype[0] === 'thighChest' ? 'thigh / chest' : weakestSubtype[0]} touch`;
+        evidence = weakestSubtype[1].evidence?.[0];
+      }
+    }
+    $('gradeSummary').innerHTML = `<h3>YOUR CLEAREST NEXT GAIN</h3><p>Your lowest-scoring test is <strong>${esc(weakest?.test.name || '—')}</strong> (${weakest ? `Level ${Number(weakest.result.level)}, ${Number(weakest.result.score).toFixed(1)} / 100` : '—'}). Start with ${esc(weaknessName)}.${evidence ? ` At ${esc(evidence.timestamp)}, the clip shows: “${esc(evidence.claim)}”` : ''}</p>`;
+  }
+
+  function stopGradePolling(){
+    if (gradePollTimer) clearTimeout(gradePollTimer);
+    gradePollTimer = null;
   }
 
   async function loadGrade(){
+    if (gradePollInFlight) return;
+    gradePollInFlight = true;
+    let keepPolling = false;
     try {
-      const res = await api('/api/analyses');
-      if (!res.ok) throw new Error(res.error || 'Could not load analyses');
-      renderGrade(Array.isArray(res.items) ? res.items : []);
+      const res = await api('/api/assessment-grade');
+      if (!res.ok) throw new Error(res.error || 'Could not load grade');
+      renderGrade(res.grade || null);
+      keepPolling = res.grade?.status === 'grading';
     } catch {
-      renderGrade([]);
+      renderGrade(null, true);
+    } finally {
+      gradePollInFlight = false;
+      if (keepPolling && !$('gradePage').classList.contains('hide')) {
+        gradePollTimer = setTimeout(() => { void loadGrade(); }, 5000);
+      }
+    }
+  }
+
+  function planFocusLabel(focus){
+    if (!focus || typeof focus !== 'object') return String(focus || 'Training focus');
+    return `${focus.test}${focus.subtype ? ` · ${focus.subtype === 'thighChest' ? 'thigh / chest' : focus.subtype} touch` : ''}: ${focus.weakness || 'next progression step'}`;
+  }
+
+  function planDrillHtml(drill, minutes, label){
+    if (!drill) return '';
+    const points = Array.isArray(drill.formPoints) ? drill.formPoints : [];
+    const substitutions = Array.isArray(drill.acceptableSubstitutions) ? drill.acceptableSubstitutions : [];
+    const video = typeof drill.videoUrl === 'string' && /^https:\/\//i.test(drill.videoUrl)
+      ? `<a href="${esc(drill.videoUrl)}" target="_blank" rel="noopener noreferrer">Watch the drill →</a>` : '';
+    return `<div class="as-plan-block"><strong>${esc(label)} · ${Number(minutes)} MIN</strong><h4>${esc(drill.name)}</h4><p><b>Setup:</b> ${esc(drill.setup)}</p><p><b>Pattern:</b> ${esc(drill.pattern)}</p>${points.length ? `<p><b>Form points:</b></p><ul class="as-plan-cues">${points.map(point => `<li>${esc(point)}</li>`).join('')}</ul>` : ''}${substitutions.length ? `<p><b>Acceptable substitutions:</b> ${substitutions.map(esc).join(' · ')}</p>` : ''}${video}</div>`;
+  }
+
+  function renderPlan(response, loadError = false){
+    hide($('planLocked')); hide($('planBuilding')); hide($('planFailed')); hide($('planContent')); show($('planEmpty'));
+    if (loadError) { $('planEmpty').textContent = 'Your plan could not be loaded. Try again in a moment.'; return; }
+    $('planEmpty').textContent = 'Your plan will appear here after your grade is ready.';
+    if (!response || response.status === 'not_ready') return;
+    if (response.status === 'building') { hide($('planEmpty')); show($('planBuilding')); return; }
+    if (response.status === 'failed') { hide($('planEmpty')); show($('planFailed')); return; }
+    if (!response.planEntitled) { hide($('planEmpty')); show($('planLocked')); return; }
+    const plan = response.plan;
+    if (!plan) return;
+    hide($('planEmpty')); show($('planContent'));
+    $('planRoad').textContent = plan.road?.title || 'Your next level';
+    const cycle = plan.cycle || {};
+    $('planCycleSummary').textContent = `${cycle.weeks || 3}-week cycle · ${cycle.daysPerWeek || 4} days per week · about ${cycle.minutesPerDay || 20} minutes per session (${cycle.warmupMinutes || 3} warm-up, ${cycle.mainMinutes || 12} main, ${cycle.finisherMinutes || 5} finisher).`;
+    $('planTargets').innerHTML = (plan.targets || []).map(area =>
+      `<article class="as-grade-breakdown"><h3>${esc(area.test.toUpperCase())}${area.subtype ? ` · ${esc(area.subtype === 'thighChest' ? 'THIGH / CHEST' : area.subtype.toUpperCase())}` : ''}</h3><p>LEVEL ${Number(area.level)} → ${Number(area.target.targetLevel)}</p><p>${esc(area.target.text)}</p>${planDrillHtml(area.drill, cycle.mainMinutes || 12, 'FOCUS DRILL')}</article>`
+    ).join('');
+    $('planStrengths').innerHTML = (plan.strengths || []).map(item =>
+      `<article class="as-grade-breakdown"><h3>${esc(item.test.toUpperCase())} · MAINTAIN OR IMPROVE</h3><p>Current Level ${Number(item.currentLevel)} · Challenge work stays at or above this level.</p>${planDrillHtml(item.challengeDrill, cycle.warmupMinutes || 3, 'STRENGTH CHALLENGE')}</article>`
+    ).join('');
+    $('planDays').innerHTML = (plan.thisWeek || []).map(session => {
+      const warmup = session.warmup || {};
+      const warmupDrill = warmup.challenge?.drill;
+      const focus = warmup.challenge ? `Strength challenge · ${warmup.challenge.test} at Level ${warmup.challenge.level}` : warmup.focus;
+      const mainLabel = planFocusLabel(session.main?.focus);
+      const finisherLabel = planFocusLabel(session.finisher?.focus);
+      return `<article class="as-plan-session"><h4>WEEK ${Number(session.week)} · ${esc(session.day)}</h4>${warmupDrill ? planDrillHtml(warmupDrill, warmup.minutes, focus) : `<div class="as-plan-block"><strong>WARM-UP · ${Number(warmup.minutes)} MIN</strong><p>${esc(focus)}</p></div>`}${planDrillHtml(session.main?.drill, session.main?.minutes, `MAIN · ${mainLabel}`)}${planDrillHtml(session.finisher?.drill, session.finisher?.minutes, `FINISHER · ${finisherLabel}`)}</article>`;
+    }).join('');
+    const retest = plan.retestDay || {};
+    $('planRetest').innerHTML = `<h3>RETEST · DAY ${Number(retest.dayNumber || 21)}</h3><p>Repeat the same five tests against Standard ${esc(retest.standardVersion || plan.standardVersion || 'v0')}. Levels move only at retest.</p><p>${(retest.tests || []).map(esc).join(' · ')}</p>`;
+  }
+
+  function stopPlanPolling(){
+    if (planPollTimer) clearTimeout(planPollTimer);
+    planPollTimer = null;
+  }
+
+  async function loadPlan(){
+    if (planPollInFlight) return;
+    planPollInFlight = true;
+    let keepPolling = false;
+    try {
+      const res = await api('/api/assessment-plan');
+      if (!res.ok) throw new Error(res.error || 'Could not load plan');
+      renderPlan(res);
+      keepPolling = res.status === 'building';
+    } catch {
+      renderPlan(null, true);
+    } finally {
+      planPollInFlight = false;
+      if (keepPolling && !$('planPage').classList.contains('hide')) {
+        planPollTimer = setTimeout(() => { void loadPlan(); }, 5000);
+      }
     }
   }
 
@@ -2795,12 +3010,14 @@
   function goTo(screen){
     if (screen !== 'analysis') pendingAssessmentSubmission = false;
     stopAssessmentPolling();
+    stopGradePolling();
+    stopPlanPolling();
     hide($('homePage')); hide($('loginCard')); hide($('signupCard'));
     hide($('analysisCard')); hide($('libraryPage')); hide($('profilePage'));
     hide($('reportViewPage')); hide($('forgotCard')); hide($('resetCard'));
     hide($('termsPage')); hide($('privacyPage')); hide($('statsPage')); hide($('progressPage')); hide($('remindersPage'));
     hide($('dashboardPage')); hide($('getStartedPage')); hide($('uploadPage'));
-    hide($('assessmentPage')); hide($('testPage')); hide($('gradePage'));
+    hide($('assessmentPage')); hide($('testPage')); hide($('gradePage')); hide($('planPage'));
 
     const menuContainer = document.querySelector('.menu-container');
     
@@ -2868,6 +3085,11 @@
       if ($('pageTag')) $('pageTag').textContent = 'Your Grade';
       if (menuContainer) menuContainer.style.display = 'block';
       loadGrade();
+    } else if (screen === 'plan') {
+      show($('planPage'));
+      if ($('pageTag')) $('pageTag').textContent = 'Your Plan';
+      if (menuContainer) menuContainer.style.display = 'block';
+      loadPlan();
     } else if (screen === 'library') {
       show($('libraryPage'));
       if ($('pageTag')) $('pageTag').textContent = 'Library';
@@ -2924,6 +3146,7 @@
     else if (page === 'test') { goTo('test'); }
     else if (page === 'upload') { goTo('upload'); }
     else if (page === 'grade') { goTo('grade'); }
+    else if (page === 'plan') { goTo('plan'); }
     else if (page === 'stats') { goTo('stats'); }
     else if (page === 'progress') { goTo('progress'); }
     else if (page === 'reminders') { goTo('reminders'); }
@@ -4615,6 +4838,7 @@
         else if (page === 'test') { goTo('test'); }
         else if (page === 'upload') { goTo('upload'); }
         else if (page === 'grade') { goTo('grade'); }
+        else if (page === 'plan') { goTo('plan'); }
         else if (page === 'stats') { goTo('stats'); }
         else if (page === 'progress') { goTo('progress'); }
         else if (page === 'reminders') { goTo('reminders'); }
