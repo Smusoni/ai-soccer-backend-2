@@ -1336,7 +1336,16 @@
     </div>
     <div id="gradeFailed" class="as-panel hide">
       <h3>GRADE NOT READY</h3>
-      <p>No partial grade is shown. Review your Assessment clips and re-film any test that needs another read.</p>
+      <p id="gradeFailureHeading">The grade could not be completed.</p>
+      <p id="gradeFailureReason"></p>
+      <div id="gradeFailureActions" class="as-actions hide">
+        <button id="gradeRefilmBtn" type="button" class="hide">Re-film this test →</button>
+        <button id="gradeRetryBtn" type="button" class="hide">Retry grading</button>
+      </div>
+      <details>
+        <summary class="as-grade-label">Grading details</summary>
+        <pre id="gradeDiagnosticText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      </details>
       <button type="button" onclick="goTo('assessment')">Back to The Assessment</button>
     </div>
     <div id="gradeReveal" class="hide">
@@ -2873,7 +2882,47 @@
     $('gradeEmpty').textContent = 'Your grade will appear here after all five tests have been read and graded.';
     if (!grade) return;
     if (grade.status === 'grading') { hide($('gradeEmpty')); show($('gradeBuilding')); return; }
-    if (grade.status !== 'complete' || !grade.testResults) { hide($('gradeEmpty')); show($('gradeFailed')); return; }
+    if (grade.status !== 'complete' || !grade.testResults) {
+      hide($('gradeEmpty')); show($('gradeFailed'));
+      const failure = grade.failure || grade.failedTests?.[0] || null;
+      const namedTest = failure?.testName || (failure?.testNumber ? `Test ${failure.testNumber}` : null);
+      const refilm = failure?.refilmRequired === true && Number.isInteger(Number(failure.testNumber));
+      $('gradeFailureHeading').textContent = namedTest
+        ? `${namedTest.toUpperCase()} COULD NOT BE GRADED`
+        : 'GRADE COULD NOT BE COMPLETED';
+      $('gradeFailureReason').textContent = failure?.reason || 'No partial grade is shown. Your clips are saved; retry grading.';
+      const details = [
+        `Grade status: ${grade.gradeStatus || grade.status || 'unknown'}`,
+        `Failure stage: ${failure?.stage || 'not recorded'}`,
+        `Error: ${failure?.errorMessage || 'not recorded'}`,
+        `Observer reason: ${failure?.observerReason || 'not provided'}`,
+        `Source analysis IDs: ${(grade.sourceAnalysisIds || []).join(', ') || 'not recorded'}`,
+      ];
+      $('gradeDiagnosticText').textContent = details.join('\n');
+      hide($('gradeFailureActions'));
+      const refilmButton = $('gradeRefilmBtn');
+      const retryButton = $('gradeRetryBtn');
+      hide(refilmButton); hide(retryButton);
+      if (refilm) {
+        refilmButton.onclick = () => openTest(Number(failure.testNumber));
+        show(refilmButton); show($('gradeFailureActions'));
+      } else if (grade.status === 'failed') {
+        retryButton.onclick = async () => {
+          retryButton.disabled = true;
+          try {
+            const result = await api('/api/assessment-grade/retry', { method: 'POST' });
+            if (!result.ok) throw new Error(result.error || 'Retry failed');
+            await loadGrade();
+          } catch {
+            $('gradeFailureReason').textContent = 'The retry could not start. Your clips are saved; try again.';
+          } finally {
+            retryButton.disabled = false;
+          }
+        };
+        show(retryButton); show($('gradeFailureActions'));
+      }
+      return;
+    }
 
     const overallLevel = Number(grade.overallLevel);
     const rung = GRADE_LADDER.find(item => item.level === overallLevel);

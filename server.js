@@ -188,6 +188,7 @@ async function initDB() {
         playing_style TEXT,
         grade_status TEXT NOT NULL DEFAULT 'grading',
         grade_error TEXT,
+        failure_detail JSONB,
         created_at BIGINT NOT NULL,
         updated_at BIGINT NOT NULL,
         UNIQUE (user_id, source_key)
@@ -291,6 +292,7 @@ async function initDB() {
     await addCol('experience_feedback', 'metadata', "JSONB DEFAULT '{}'");
     await addCol('experience_feedback', 'created_at', 'BIGINT');
     await addCol('assessment_grades', 'playing_style', 'TEXT');
+    await addCol('assessment_grades', 'failure_detail', 'JSONB');
     try { await client.query(`ALTER TABLE assessment_grades ALTER COLUMN plan_entitled SET DEFAULT TRUE`); } catch {}
 
     // Drop NOT NULL constraints on legacy columns that our code doesn't populate
@@ -679,16 +681,27 @@ function parseGeminiJson(rawText, label) {
   try { return JSON.parse(match[0]); } catch { throw new Error(`${label} returned invalid JSON.`); }
 }
 
-async function generateAssessmentJson(videoUrl, prompt, label) {
-  if (!genAI || !fileManager) throw new Error('Gemini API key is not configured.');
+function assessmentStageError(stage, error) {
+  const wrapped = new Error(error?.message || String(error || 'Unknown grading error.'));
+  wrapped.assessmentStage = stage;
+  return wrapped;
+}
+
+async function generateAssessmentJson(videoUrl, prompt, label, callStage) {
+  if (!genAI || !fileManager) throw assessmentStageError(callStage, new Error('Gemini API key is not configured.'));
   const contentParts = [];
   if (videoUrl) {
-    const file = await uploadVideoToGemini(videoUrl, null);
+    let file;
+    try { file = await uploadVideoToGemini(videoUrl, null); }
+    catch (error) { throw assessmentStageError('video fetch', error); }
     contentParts.push({ fileData: { mimeType: file.mimeType, fileUri: file.uri } });
   }
   contentParts.push({ text: prompt });
-  const { result } = await generateGeminiContent(contentParts, label);
-  return parseGeminiJson(result.response.text(), label);
+  let result;
+  try { ({ result } = await generateGeminiContent(contentParts, label)); }
+  catch (error) { throw assessmentStageError(callStage, error); }
+  try { return parseGeminiJson(result.response.text(), label); }
+  catch (error) { throw assessmentStageError(callStage === 'observer call' ? 'observer validation' : callStage, error); }
 }
 
 function assessmentObserverPrompt(test, source) {
@@ -699,10 +712,10 @@ Return this shape: {"usable":true,"unusableReason":null,"durationSeconds":null,"
 }
 
 function validateObserverFacts(observer, test) {
-  if (!observer || typeof observer.usable !== 'boolean' || !observer.facts || !Array.isArray(observer.events)) {
+  if (observer?.usable === false) return false;
+  if (!observer || observer.usable !== true || !observer.facts || !Array.isArray(observer.events)) {
     throw new Error(`${test.name} Observer output is missing required fact fields.`);
   }
-  if (!observer.usable) return false;
   const timestampPattern = /^(?:\d{1,2}:)?\d{1,2}:\d{2}(?:\.\d+)?$/;
   if (observer.events.some(event => !timestampPattern.test(String(event?.timestamp || '')) || !String(event?.fact || '').trim())) {
     throw new Error(`${test.name} Observer emitted an event without a valid timestamp.`);
@@ -719,8 +732,12 @@ function validateObserverFacts(observer, test) {
       throw new Error(`${test.name} Observer cap fact ${cap} has no supporting timestamp.`);
     }
   }
-  if (test.name === 'Shooting' && !(Number(observer.facts.powerShotReps) > 0)) return false;
-  if (test.name === 'First Touch' && (!Array.isArray(observer.facts.firstTouchSubtypesShown) || observer.facts.firstTouchSubtypesShown.length === 0)) return false;
+  if (test.name === 'Shooting' && !(Number(observer.facts.powerShotReps) > 0)) {
+    throw new Error('Observer marked the clip usable but found no normal power-shot reps.');
+  }
+  if (test.name === 'First Touch' && (!Array.isArray(observer.facts.firstTouchSubtypesShown) || observer.facts.firstTouchSubtypesShown.length === 0)) {
+    throw new Error('Observer marked the clip usable but found no gradable first-touch subtype.');
+  }
   return true;
 }
 
@@ -809,6 +826,46 @@ function scoredResultForTest(test, coachResult, observer) {
   };
 }
 
+function safeAssessmentDiagnostic(error) {
+  return String(error?.message || error || 'Unknown grading error.')
+    .replace(/(api[_-]?key|x-goog-api-key|\bkey\b|authorization|access[_-]?token|secret)(\s*[:=]\s*)\S+/gi, '$1$2[redacted]')
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [redacted]')
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted]')
+    .slice(0, 1200);
+}
+
+function assessmentFailureReason(stage, errorMessage, observerReason = null) {
+  if (observerReason) return `${observerReason} Please re-film this test.`;
+  if (stage === 'video fetch') return 'We could not load this saved clip for grading. Your upload is still saved; retry grading without re-uploading.';
+  if (stage === 'observer call') return 'Our Observer could not process this saved clip. Your upload is still saved; retry grading without re-uploading.';
+  if (stage === 'observer validation') return 'Our Observer response could not be validated. Your upload is still saved; retry grading without re-uploading.';
+  if (stage === 'coach') return 'Our Coach could not score the observed facts. Your upload is still saved; retry grading without re-uploading.';
+  if (stage === 'caps') return 'We could not finish applying the grading rules. Your upload is still saved; retry grading without re-uploading.';
+  return 'We could not complete this grade. Your uploads are still saved; retry grading without re-uploading.';
+}
+
+async function saveAssessmentGradeFailure(userId, gradeId, test, stage, error, observerReason = null, refilmRequired = false) {
+  const safeObserverReason = observerReason ? safeAssessmentDiagnostic(observerReason) : null;
+  const detail = {
+    testNumber: test.n,
+    testName: test.name,
+    stage,
+    errorMessage: safeAssessmentDiagnostic(error),
+    observerReason: safeObserverReason,
+    refilmRequired,
+    reason: refilmRequired
+      ? (safeObserverReason ? `${safeObserverReason} Please re-film this test.` : 'The Observer marked this test unusable but did not provide a reason. Please re-film this test.')
+      : assessmentFailureReason(stage, error),
+  };
+  await pool.query(
+    `UPDATE assessment_grades SET grade_status='failed', grade_error=$2, failure_detail=$3::jsonb,
+     test_results='{}'::jsonb, overall_score=NULL, overall_level=NULL, score_spread='{}'::jsonb, updated_at=$4
+     WHERE id=$1 AND user_id=$5`,
+    [gradeId, detail.reason, JSON.stringify(detail), Date.now(), userId]
+  );
+  console.error(`[BK] Assessment grade ${gradeId} failed at test ${test.n} (${test.name}), stage ${stage}: ${detail.errorMessage}`);
+}
+
 async function setAssessmentReadFailed(userId, analysisId, reason) {
   await pool.query(
     `UPDATE analyses SET analysis_status = 'failed', analysis_error = $1
@@ -818,19 +875,31 @@ async function setAssessmentReadFailed(userId, analysisId, reason) {
 }
 
 async function gradeAssessmentSet(userId, gradeId, sourceRows) {
+  let currentTest = ASSESSMENT_SKILLS[0];
+  let currentStage = 'observer call';
   try {
     const testResults = {};
     for (const test of ASSESSMENT_SKILLS) {
+      currentTest = test;
+      currentStage = 'video fetch';
       const source = sourceRows[test.n];
-      const observer = await generateAssessmentJson(source.video_url, assessmentObserverPrompt(test, source), `assessment-observer-${test.n}`);
-      if (!validateObserverFacts(observer, test)) {
-        const reason = observer.unusableReason || 'This clip could not be graded from visible evidence. Please re-film.';
+      currentStage = 'observer call';
+      const observer = await generateAssessmentJson(source.video_url, assessmentObserverPrompt(test, source), `assessment-observer-${test.n}`, 'observer call');
+      currentStage = 'observer validation';
+      if (observer?.usable === false) {
+        const observerReason = String(observer.unusableReason || '').trim() || null;
+        if (!observerReason) throw new Error('Observer marked the clip unusable without providing an unusableReason.');
+        const reason = observerReason;
         await setAssessmentReadFailed(userId, source.id, reason);
-        await pool.query(`UPDATE assessment_grades SET grade_status='failed', grade_error=$2, updated_at=$3 WHERE id=$1`, [gradeId, `Test ${test.n} needs a re-film.`, Date.now()]);
+        await saveAssessmentGradeFailure(userId, gradeId, test, currentStage,
+          new Error('Observer marked the clip unusable.'), observerReason, true);
         return;
       }
-      const coachRaw = await generateAssessmentJson(null, coachAssessmentPrompt(test, observer), `assessment-coach-${test.n}`);
+      validateObserverFacts(observer, test);
+      currentStage = 'coach';
+      const coachRaw = await generateAssessmentJson(null, coachAssessmentPrompt(test, observer), `assessment-coach-${test.n}`, 'coach');
       const coach = validateCoachResult(coachRaw, test, observer);
+      currentStage = 'caps';
       testResults[test.n] = scoredResultForTest(test, coach, observer);
     }
     const scores = ASSESSMENT_SKILLS.map(test => Number(testResults[test.n].score));
@@ -839,7 +908,7 @@ async function gradeAssessmentSet(userId, gradeId, sourceRows) {
     const scoreSpread = { lowest: Math.min(...scores), highest: Math.max(...scores), difference: Math.max(...scores) - Math.min(...scores) };
     await pool.query(
       `UPDATE assessment_grades SET test_results=$2::jsonb, overall_score=$3, overall_level=$4,
-       score_spread=$5::jsonb, grade_status='complete', grade_error=NULL, plan_entitled=TRUE, updated_at=$6 WHERE id=$1`,
+       score_spread=$5::jsonb, grade_status='complete', grade_error=NULL, failure_detail=NULL, plan_entitled=TRUE, updated_at=$6 WHERE id=$1`,
       [gradeId, JSON.stringify(testResults), overallScore, overallLevel, JSON.stringify(scoreSpread), Date.now()]
     );
     try { await buildPlanFromStoredGrade(userId, gradeId); }
@@ -856,13 +925,15 @@ async function gradeAssessmentSet(userId, gradeId, sourceRows) {
       }
     }
   } catch (error) {
-    await pool.query(`UPDATE assessment_grades SET grade_status='failed', grade_error=$2, updated_at=$3 WHERE id=$1`,
-      [gradeId, 'The grade could not be completed. Please contact support.', Date.now()]);
-    console.error(`[BK] Assessment grade ${gradeId} failed:`, error);
+    const stage = error?.assessmentStage || currentStage;
+    try { await saveAssessmentGradeFailure(userId, gradeId, currentTest, stage, error); }
+    catch (saveError) {
+      console.error(`[BK] Assessment grade ${gradeId} failed at test ${currentTest.n} (${currentTest.name}), stage ${stage}; failure detail could not be stored: ${safeAssessmentDiagnostic(saveError)}`);
+    }
   }
 }
 
-async function maybeStartAssessmentGrade(userId) {
+async function maybeStartAssessmentGrade(userId, { retryFailed = false } = {}) {
   const items = (await getAnalysesByUser(userId)).filter(item => item.assessmentSubmission === true);
   const latestByTest = {};
   for (const item of items) {
@@ -877,14 +948,24 @@ async function maybeStartAssessmentGrade(userId) {
   }
   const sourceIds = ASSESSMENT_SKILLS.map(test => sourceRows[test.n].id);
   const sourceKey = sourceIds.join(':');
-  const gradeId = uuidv4();
+  const newGradeId = uuidv4();
   const inserted = await pool.query(
     `INSERT INTO assessment_grades (id, user_id, source_key, source_analysis_ids, standard_version, grade_status, created_at, updated_at)
      VALUES ($1,$2,$3,$4::jsonb,'v0','grading',$5,$5)
      ON CONFLICT (user_id, source_key) DO NOTHING RETURNING id`,
-    [gradeId, userId, sourceKey, JSON.stringify(sourceIds), Date.now()]
+    [newGradeId, userId, sourceKey, JSON.stringify(sourceIds), Date.now()]
   );
-  if (inserted.rowCount) {
+  let gradeId = inserted.rows[0]?.id || null;
+  if (!gradeId && retryFailed) {
+    const retry = await pool.query(
+      `UPDATE assessment_grades SET grade_status='grading', grade_error=NULL, failure_detail=NULL,
+       test_results='{}'::jsonb, overall_score=NULL, overall_level=NULL, score_spread='{}'::jsonb, updated_at=$3
+       WHERE user_id=$1 AND source_key=$2 AND grade_status='failed' RETURNING id`,
+      [userId, sourceKey, Date.now()]
+    );
+    gradeId = retry.rows[0]?.id || null;
+  }
+  if (gradeId) {
     setImmediate(() => {
       void gradeAssessmentSet(userId, gradeId, sourceRows).catch(error =>
         console.error(`[BK] Assessment grade ${gradeId} worker failed:`, error)
@@ -1649,29 +1730,72 @@ app.get('/api/assessment-grade', auth, async (req, res) => {
     await maybeStartAssessmentGrade(req.userId);
     const { rows } = await pool.query(
       `SELECT standard_version, test_results, overall_score, overall_level, score_spread,
-              grade_entitled, plan_entitled, grade_status, created_at
+              grade_entitled, plan_entitled, grade_status, grade_error, failure_detail,
+              source_analysis_ids, created_at
        FROM assessment_grades WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
       [req.userId]
     );
     const grade = rows[0];
     if (!grade) return res.json({ ok: true, grade: null });
+    let failure = grade.failure_detail && typeof grade.failure_detail === 'object' ? grade.failure_detail : null;
+    if (grade.grade_status === 'failed' && !failure) {
+      const oldRefilm = String(grade.grade_error || '').match(/^Test ([1-5]) needs a re-film\.$/i);
+      const testNumber = oldRefilm ? Number(oldRefilm[1]) : null;
+      const test = ASSESSMENT_SKILLS.find(item => item.n === testNumber);
+      failure = {
+        testNumber,
+        testName: test?.name || null,
+        stage: null,
+        errorMessage: safeAssessmentDiagnostic(grade.grade_error || 'No failure detail was stored.'),
+        observerReason: null,
+        refilmRequired: Boolean(testNumber),
+        reason: testNumber
+          ? 'This test was marked for a re-film, but the original reason was not saved. Re-film the test to continue.'
+          : 'This grade failed before detailed diagnostics were stored. Your clips are saved; retry grading without re-uploading.',
+      };
+    }
+    if (failure) {
+      failure = {
+        testNumber: Number(failure.testNumber) || null,
+        testName: failure.testName ? safeAssessmentDiagnostic(failure.testName) : null,
+        stage: failure.stage ? safeAssessmentDiagnostic(failure.stage) : null,
+        errorMessage: safeAssessmentDiagnostic(failure.errorMessage || grade.grade_error || 'No error message was stored.'),
+        observerReason: failure.observerReason ? safeAssessmentDiagnostic(failure.observerReason) : null,
+        refilmRequired: failure.refilmRequired === true,
+        reason: safeAssessmentDiagnostic(failure.reason || grade.grade_error || 'The grade could not be completed.'),
+      };
+    }
     res.json({
       ok: true,
       grade: {
         standardVersion: grade.standard_version,
         status: grade.grade_status,
+        gradeStatus: grade.grade_status,
         testResults: grade.grade_status === 'complete' ? grade.test_results : null,
         overallScore: grade.grade_status === 'complete' ? Number(grade.overall_score) : null,
         overallLevel: grade.grade_status === 'complete' ? grade.overall_level : null,
         scoreSpread: grade.grade_status === 'complete' ? grade.score_spread : null,
         gradeEntitled: grade.grade_entitled,
         planEntitled: grade.plan_entitled,
+        sourceAnalysisIds: Array.isArray(grade.source_analysis_ids) ? grade.source_analysis_ids : [],
+        failure,
+        failedTests: failure ? [failure] : [],
         createdAt: Number(grade.created_at),
       },
     });
   } catch (error) {
     console.error('[BK] assessment-grade fetch error:', error.message);
     res.status(500).json({ ok: false, error: 'Could not load the assessment grade.' });
+  }
+});
+
+app.post('/api/assessment-grade/retry', auth, async (req, res) => {
+  try {
+    await maybeStartAssessmentGrade(req.userId, { retryFailed: true });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(`[BK] assessment-grade retry failed for user ${req.userId}:`, safeAssessmentDiagnostic(error));
+    res.status(500).json({ ok: false, error: 'Could not retry the assessment grade.' });
   }
 });
 
